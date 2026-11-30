@@ -113,8 +113,8 @@ public class Fachada {
         return sistemaStudio.listarServicios();
     }
 
-    public void registrarPago(MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago type, Turno turno) throws PagoException {
-        sistemaPago.registrarPago(metodoPago, monto, fechaPago, type, turno);
+    public void registrarPago(MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago tipo, long idTurno) throws PagoException {
+    sistemaPago.registrarPago(metodoPago, monto, fechaPago, tipo, idTurno);
     }
 
     public Turno crearTurno(LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio, Long idCliente, String nombreCliente, String mailCliente) throws TurnoException {

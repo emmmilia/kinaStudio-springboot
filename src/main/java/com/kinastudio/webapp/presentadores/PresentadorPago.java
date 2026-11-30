@@ -24,8 +24,10 @@ public class PresentadorPago {
     }
 
     @PostMapping("/registrarPago")
-    public Commands registrarPago(@RequestParam MetodoPago metodoPago, @RequestParam BigDecimal monto, @RequestParam LocalDateTime fechaPago, @RequestParam TipoPago tipo, @RequestParam Turno turno) throws PagoException {
-        fachada.registrarPago(metodoPago, monto, fechaPago, tipo, turno);
+    public Commands registrarPago(@RequestParam MetodoPago metodoPago, @RequestParam BigDecimal monto,
+            @RequestParam LocalDateTime fechaPago, @RequestParam TipoPago tipo,
+            @RequestParam long idTurno) throws PagoException {
+        fachada.registrarPago(metodoPago, monto, fechaPago, tipo, idTurno);
         return Commands.create(new Command("pagoRegistrado", "El pago ha sido registrado exitosamente."));
     }
     
