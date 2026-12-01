@@ -3,6 +3,7 @@ package com.kinastudio.webapp.dominio;
 import java.math.BigDecimal;
 import java.util.List;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import com.kinastudio.webapp.dominio.excepciones.ClienteException;
@@ -11,26 +12,35 @@ import com.kinastudio.webapp.dominio.excepciones.ServicioException;
 import com.kinastudio.webapp.dominio.repositorios.ClienteRepository;
 import com.kinastudio.webapp.dominio.repositorios.MaterialRepository;
 import com.kinastudio.webapp.dominio.repositorios.ServicioRepository;
+import com.kinastudio.webapp.dominio.repositorios.TurnoRepository;
 
 @Service
 public class SistemaStudio {
 
+    private static final String TELEFONO_REPETIDO = "Ya existe un cliente con ese teléfono.";
+
     private final ClienteRepository clienteRepository;
     private final MaterialRepository materialRepository;
     private final ServicioRepository servicioRepository;
+    private final TurnoRepository turnoRepository;
 
-    public SistemaStudio(ClienteRepository clienteRepository, MaterialRepository materialRepository, ServicioRepository servicioRepository) {
+    public SistemaStudio(ClienteRepository clienteRepository, MaterialRepository materialRepository,
+                         ServicioRepository servicioRepository, TurnoRepository turnoRepository) {
         this.clienteRepository = clienteRepository;
         this.materialRepository = materialRepository;
         this.servicioRepository = servicioRepository;
+        this.turnoRepository = turnoRepository;
     }
 
-    public Cliente crearCliente(String nombreCompleto, String email, String telefono, String notas) throws ClienteException {      
+    public Cliente crearCliente(String nombreCompleto, String email, String telefono, String notas) throws ClienteException {
         validarCliente(nombreCompleto, email, telefono);
 
         String telefonoNormalizado = Telefonos.normalizar(telefono);
+        if (clienteRepository.existsByTelefono(telefonoNormalizado)) {
+            throw new ClienteException(TELEFONO_REPETIDO);
+        }
         Cliente nuevo = new Cliente(nombreCompleto.trim(), email, telefonoNormalizado, notas);
-        return clienteRepository.save(nuevo);
+        return guardarCliente(nuevo);
     }
 
     public List<Cliente> listarClientes() throws ClienteException {
@@ -41,17 +51,32 @@ public class SistemaStudio {
         Cliente cliente = clienteRepository.findById(id)
             .orElseThrow(() -> new ClienteException("Cliente no encontrado"));
         validarCliente(nombreCompleto, email, telefono);
+        String telefonoNormalizado = Telefonos.normalizar(telefono);
+        if (clienteRepository.existsByTelefonoAndIdNot(telefonoNormalizado, id)) {
+            throw new ClienteException(TELEFONO_REPETIDO);
+        }
         cliente.setNombreCompleto(nombreCompleto);
         cliente.setEmail(email);
-        String telefonoNormalizado = Telefonos.normalizar(telefono);
         cliente.setTelefono(telefonoNormalizado);
         cliente.setNotas(notas);
-        return clienteRepository.save(cliente);
+        return guardarCliente(cliente);
+    }
+
+    // Si dos pedidos llegan a la vez, la base frena el duplicado con sus restricciones únicas
+    private Cliente guardarCliente(Cliente cliente) throws ClienteException {
+        try {
+            return clienteRepository.save(cliente);
+        } catch (DataIntegrityViolationException e) {
+            throw new ClienteException("Ya existe un cliente con ese teléfono o mail.");
+        }
     }
 
     public void eliminarCliente(Long id) throws ClienteException {
         if (!clienteRepository.existsById(id)) {
             throw new ClienteException("Cliente no encontrado");
+        }
+        if (turnoRepository.existsByClienteId(id)) {
+            throw new ClienteException("No se puede eliminar un cliente que tiene turnos.");
         }
         clienteRepository.deleteById(id);
     }
@@ -73,11 +98,11 @@ public class SistemaStudio {
     public Material modificarMaterial(long id, String nombre, int stock, BigDecimal precioUnitario, String marca, Categoria categoria, int umbralMinimo) throws MaterialException {
         Material material = materialRepository.findById(id)
             .orElseThrow(() -> new MaterialException("Material no encontrado"));
-        
+
         validarMaterial(nombre, stock, precioUnitario, marca, categoria, umbralMinimo);
         if (materialRepository.existsByNombreIgnoreCaseAndMarcaIgnoreCaseAndIdNot(nombre, marca, id)) {
             throw new MaterialException("Ya existe un material con ese nombre y marca.");
-        }    
+        }
         material.setNombre(nombre);
         material.setStock(stock);
         material.setPrecioUnitario(precioUnitario);
@@ -112,7 +137,7 @@ public class SistemaStudio {
             throw new ClienteException("El teléfono es obligatorio.");
         }
     }
-    
+
     private void validarMaterial(String nombre, int stock, BigDecimal precioUnitario, String marca, Categoria categoria, int umbralMinimo) throws MaterialException {
         if (esVacio(nombre)) {
             throw new MaterialException("El nombre es obligatorio.");

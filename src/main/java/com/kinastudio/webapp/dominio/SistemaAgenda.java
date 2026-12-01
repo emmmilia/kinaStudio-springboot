@@ -1,6 +1,7 @@
 package com.kinastudio.webapp.dominio;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -19,11 +20,15 @@ import com.kinastudio.webapp.dominio.repositorios.UsuarioRepository;
 
 import org.springframework.transaction.annotation.Transactional;
 
-@Service 
+@Service
 public class SistemaAgenda {
 
     private static final int PLAZO_VENCIMIENTO_HORAS = 48;
     private static final int PLAZO_CANCELACION_HORAS = 24;
+    // Por ahora un turno tiene que terminar a esta hora como máximo (pendiente de definir con Camila)
+    private static final LocalTime HORA_LIMITE = LocalTime.of(23, 0);
+    // Para el turno que se está creando: todavía no hay un id que excluir al buscar solapamientos
+    private static final long SIN_TURNO = -1L;
 
     private final SistemaStudio sistemaStudio;
     private final TurnoRepository turnoRepository;
@@ -44,49 +49,60 @@ public class SistemaAgenda {
     }
 
     public Turno crearTurno(LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio,
-        String nombreCliente, String mailCliente, String telefonoCliente) throws TurnoException, ClienteException {
+        String nombreCliente, String mailCliente, String telefonoCliente, Integer duracionMin)
+        throws TurnoException, ClienteException {
         if(fecha == null || hora == null) {
             throw new TurnoException("La fecha y la hora son obligatorias.");
         }
         if(LocalDateTime.of(fecha, hora).isBefore(LocalDateTime.now())) {
             throw new TurnoException("No se puede agendar un turno en el pasado.");
         }
+        String telefono = Telefonos.normalizar(telefonoCliente);
         Servicio servicio = servicioRepository.findById(idServicio).orElseThrow(() -> new TurnoException("Servicio no encontrado"));
 
+        if(idEsteticista == null) {
+            throw new TurnoException("La esteticista es obligatoria.");
+        }
         Usuario esteticista = usuarioRepository.findById(idEsteticista)
             .orElseThrow(() -> new TurnoException("Esteticista no encontrada"));
         validarEsteticistaHabilitada(servicio, esteticista);
-        Cliente cliente = null;
-        String telefonoNormalizado = Telefonos.normalizar(telefonoCliente);
-        if(telefonoCliente != null) {
-            cliente = clienteRepository.findByTelefono(telefonoNormalizado);
-            if(cliente == null){
-                cliente = sistemaStudio.crearCliente(nombreCliente, mailCliente, telefonoNormalizado, null);
-                
-            }
-            nombreCliente = cliente.getNombreCompleto();
-            mailCliente = cliente.getEmail();
-            telefonoNormalizado = cliente.getTelefono();
-        }else{
-            if(esVacio(nombreCliente)) {
-                throw new TurnoException("El nombre de la clienta es obligatorio.");
-            }
-            if(esVacio(telefonoNormalizado)) {
-                throw new TurnoException("El teléfono de la clienta es obligatorio.");
-            }
-            if(esVacio(mailCliente) || !ValidadorEmail.esValido(mailCliente)) {
-                throw new TurnoException("El email de la clienta no es válido.");
-            }
+        LocalTime horaFin = calcularHoraFin(servicio, hora, duracionMin);
+        validarDisponibilidad(esteticista, fecha, hora, horaFin, SIN_TURNO);
+
+        // Se crea la clienta recién ahora, para no dejarla cargada si el turno no se puede agendar
+        Cliente cliente = clienteRepository.findByTelefono(telefono);
+        if(cliente == null) {
+            cliente = sistemaStudio.crearCliente(nombreCliente, mailCliente, telefono, null);
         }
-        LocalTime horaFin = hora.plusMinutes(servicio.getTiempoEstimado());
         LocalDateTime fechaVencimientoSenia = LocalDateTime.now().plusHours(PLAZO_VENCIMIENTO_HORAS);
-        Turno nuevo = new Turno(fecha, hora, esteticista, servicio, servicio.getPrecioBase(), cliente, telefonoCliente,
-            nombreCliente.trim(), mailCliente.trim(), fechaVencimientoSenia, horaFin);
+        Turno nuevo = new Turno(fecha, hora, esteticista, servicio, servicio.getPrecioBase(), cliente,
+            cliente.getNombreCompleto(), cliente.getEmail(), cliente.getTelefono(), fechaVencimientoSenia, horaFin);
         return turnoRepository.save(nuevo);
     }
 
-    private boolean esVacio(String texto) {
-        return texto == null || texto.isBlank();
+    /**
+     * Hora en que termina el turno. Si no se indica duración se usa el tiempo estimado del servicio.
+     * Tiene que terminar a más tardar a HORA_LIMITE del mismo día.
+     */
+    private LocalTime calcularHoraFin(Servicio servicio, LocalTime hora, Integer duracionMin) throws TurnoException {
+        int duracion = duracionMin != null ? duracionMin : servicio.getTiempoEstimado();
+        if(duracion <= 0) {
+            throw new TurnoException("La duración debe ser mayor a cero.");
+        }
+        // Se compara en segundos (con long) para que una duración enorme no dé la vuelta al día
+        if(hora.toSecondOfDay() + duracion * 60L > HORA_LIMITE.toSecondOfDay()) {
+            throw new TurnoException("El turno tiene que terminar a las " + HORA_LIMITE + " como máximo.");
+        }
+        return hora.plusMinutes(duracion);
+    }
+
+    private void validarDisponibilidad(Usuario esteticista, LocalDate fecha, LocalTime hora, LocalTime horaFin,
+        long idTurnoExcluido) throws TurnoException {
+        long solapados = turnoRepository.contarSolapamientos(esteticista.getId(), fecha, hora, horaFin,
+            Estado.CANCELADO, idTurnoExcluido);
+        if(solapados > 0) {
+            throw new TurnoException("La esteticista ya tiene un turno en ese horario.");
+        }
     }
 
     public List<Turno> listarTurnos(LocalDate desde, LocalDate hasta, Long idEsteticista,
@@ -117,7 +133,8 @@ public class SistemaAgenda {
         throw new TurnoException("La esteticista no está habilitada para este servicio.");
         }
     }
-    public Turno modificarTurno(long id, LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio) throws TurnoException {
+    public Turno modificarTurno(long id, LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio,
+        Integer duracionMin) throws TurnoException {
         Turno turno = turnoRepository.findById(id).orElseThrow(() -> new TurnoException("Turno no encontrado"));
         if(turno.getEstado() != Estado.SIN_CONFIRMAR && turno.getEstado() != Estado.CONFIRMADO) {
             throw new TurnoException("Solo se pueden modificar turnos sin confirmar o confirmados.");
@@ -129,17 +146,29 @@ public class SistemaAgenda {
             throw new TurnoException("No se puede mover un turno al pasado.");
         }
         Servicio servicio = servicioRepository.findById(idServicio).orElseThrow(() -> new TurnoException("Servicio no encontrado"));
+        if(idEsteticista == null) {
+            throw new TurnoException("La esteticista es obligatoria.");
+        }
         Usuario esteticista = usuarioRepository.findById(idEsteticista).orElseThrow(() -> new TurnoException("Esteticista no encontrada"));
         validarEsteticistaHabilitada(servicio, esteticista);
+        boolean cambiaServicio = turno.getServicio().getId() != servicio.getId();
+        // Sin duración nueva: si el servicio es el mismo se mantiene la que ya tenía el turno
+        // y si cambió se usa el tiempo estimado del servicio nuevo
+        Integer duracion = duracionMin;
+        if (duracion == null && !cambiaServicio) {
+            duracion = (int) Duration.between(turno.getHora(), turno.getHoraFin()).toMinutes();
+        }
+        LocalTime horaFin = calcularHoraFin(servicio, hora, duracion);
+        validarDisponibilidad(esteticista, fecha, hora, horaFin, turno.getId());
         //si cambia el servicio el precio pasa a ser el del servicio nuevo
-        if (turno.getServicio().getId() != servicio.getId()) {
+        if (cambiaServicio) {
             turno.setPrecioFinal(servicio.getPrecioBase());
         }
         turno.setFecha(fecha);
         turno.setHora(hora);
         turno.setEsteticista(esteticista);
         turno.setServicio(servicio);
-        turno.setHoraFin(hora.plusMinutes(servicio.getTiempoEstimado()));
+        turno.setHoraFin(horaFin);
         return turnoRepository.save(turno);
     }
 

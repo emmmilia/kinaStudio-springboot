@@ -52,7 +52,7 @@ public class Fachada {
                                                  String nombreCompleto) throws UsuarioException {
         return sistemaAcceso.crearUsuario(email, nombreUsuario, password, nombreCompleto, TipoUsuario.ADMINISTRADOR);
     }
-    
+
     public void cambiarPassword(String nombreUsuario, String passwordActual, String nuevaPassword) throws UsuarioException{
         sistemaAcceso.cambiarPassword(nombreUsuario, passwordActual, nuevaPassword);
     }
@@ -117,16 +117,16 @@ public class Fachada {
     sistemaPago.registrarPago(metodoPago, monto, fechaPago, tipo, idTurno);
     }
 
-    public Turno crearTurno(LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio, String telefonoCliente, String nombreCliente, String mailCliente) throws TurnoException, ClienteException {
-        return sistemaAgenda.crearTurno(fecha, hora, idEsteticista, idServicio, telefonoCliente, nombreCliente, mailCliente);
+    public Turno crearTurno(LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio, String nombreCliente, String mailCliente, String telefonoCliente, Integer duracionMin) throws TurnoException, ClienteException {
+        return sistemaAgenda.crearTurno(fecha, hora, idEsteticista, idServicio, nombreCliente, mailCliente, telefonoCliente, duracionMin);
     }
 
     public List<Turno> listarTurnos(LocalDate desde, LocalDate hasta, Long idEsteticista, String nombreUsuarioLogueado) throws TurnoException {
         return sistemaAgenda.listarTurnos(desde, hasta, idEsteticista, nombreUsuarioLogueado);
     }
 
-    public Turno modificarTurno(long id, LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio) throws TurnoException {
-        return sistemaAgenda.modificarTurno(id, fecha, hora, idEsteticista, idServicio);
+    public Turno modificarTurno(long id, LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio, Integer duracionMin) throws TurnoException {
+        return sistemaAgenda.modificarTurno(id, fecha, hora, idEsteticista, idServicio, duracionMin);
     }
 
     public Turno cancelarTurno(long id, boolean devolverSenia) throws TurnoException {

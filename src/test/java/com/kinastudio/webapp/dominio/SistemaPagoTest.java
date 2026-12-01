@@ -44,7 +44,7 @@ class SistemaPagoTest {
         Servicio manicura = servicioRepository.save(new Servicio("Manicura", List.of(ana), 60,
                 List.of(), new BigDecimal("1200.00")));
         return fachada.crearTurno(LocalDate.now().plusDays(7), LocalTime.of(10, 0), ana.getId(),
-                manicura.getId(), "Lucía Pérez", "lucia@kina.test", "099123456");
+                manicura.getId(), "Lucía Pérez", "lucia@kina.test", "099123456", null);
     }
 
     @Test

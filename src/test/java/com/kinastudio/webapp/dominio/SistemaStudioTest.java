@@ -2,6 +2,12 @@ package com.kinastudio.webapp.dominio;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -9,6 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.kinastudio.webapp.dominio.excepciones.ClienteException;
 import com.kinastudio.webapp.dominio.repositorios.ClienteRepository;
+import com.kinastudio.webapp.dominio.repositorios.ServicioRepository;
+import com.kinastudio.webapp.dominio.repositorios.TurnoRepository;
+import com.kinastudio.webapp.dominio.repositorios.UsuarioRepository;
 
 @SpringBootTest(properties = { "KINA_ADMIN_EMAIL=", "KINA_ADMIN_PASSWORD=" })
 @Transactional
@@ -19,6 +28,26 @@ class SistemaStudioTest {
 
     @Autowired
     private ClienteRepository repositorio;
+
+    @Autowired
+    private TurnoRepository turnoRepository;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private ServicioRepository servicioRepository;
+
+    // Un turno de la clienta, guardado directo (lo que importa acá es que el cliente tenga turnos)
+    private void agendarTurnoDe(Cliente cliente) {
+        Usuario ana = usuarioRepository.save(new Usuario("ana.clientes@kina.test", "ana.clientes",
+                "hash-de-prueba", "Ana", TipoUsuario.ESTETICISTA));
+        Servicio manicura = servicioRepository.save(new Servicio("Manicura", List.of(ana), 60,
+                List.of(), new BigDecimal("1200.00")));
+        turnoRepository.save(new Turno(LocalDate.now().plusDays(7), LocalTime.of(10, 0), ana, manicura,
+                manicura.getPrecioBase(), cliente, cliente.getNombreCompleto(), cliente.getEmail(),
+                cliente.getTelefono(), LocalDateTime.now().plusHours(48), LocalTime.of(11, 0)));
+    }
 
     // ---------- Crear ----------
 
@@ -53,6 +82,23 @@ class SistemaStudioTest {
         }
     }
 
+    @Test
+    void guardaElTelefonoNormalizado() throws ClienteException {
+        Cliente c = sistema.crearCliente("Ana Pérez", "ana@mail.com", "+598 99 123 456", null);
+        assertEquals("59899123456", c.getTelefono());
+    }
+
+    @Test
+    void rechazaTelefonoRepetidoAunqueVengaEscritoDistinto() throws ClienteException {
+        sistema.crearCliente("Ana Pérez", "ana@mail.com", "099123456", null);
+
+        ClienteException ex = assertThrows(ClienteException.class, () ->
+            sistema.crearCliente("Otra Ana", "otra@mail.com", "+598 99 123 456", null));
+
+        assertEquals("Ya existe un cliente con ese teléfono.", ex.getMessage());
+        assertEquals(1, repositorio.count());
+    }
+
         // ---------- Listar ----------
 
     @Test
@@ -82,6 +128,37 @@ class SistemaStudioTest {
     }
 
     @Test
+    void modificarRechazaElTelefonoDeOtroCliente() throws ClienteException {
+        sistema.crearCliente("Ana Pérez", "ana@mail.com", "099123456", null);
+        Cliente luz = sistema.crearCliente("Luz Gómez", "luz@mail.com", "099654321", null);
+
+        ClienteException ex = assertThrows(ClienteException.class, () ->
+            sistema.modificarCliente(luz.getId(), "Luz Gómez", "luz@mail.com", "099 123 456", null));
+
+        assertEquals("Ya existe un cliente con ese teléfono.", ex.getMessage());
+    }
+
+    @Test
+    void modificarPermiteConservarElPropioTelefono() throws ClienteException {
+        Cliente c = sistema.crearCliente("Ana Pérez", "ana@mail.com", "099123456", null);
+
+        Cliente modificado = sistema.modificarCliente(c.getId(), "Ana Gómez", "ana@mail.com", "099 123 456", null);
+
+        assertEquals("Ana Gómez", modificado.getNombreCompleto());
+        assertEquals("59899123456", modificado.getTelefono());
+    }
+
+    @Test
+    void modificarConTelefonoInvalidoNoCambiaNada() throws ClienteException {
+        Cliente c = sistema.crearCliente("Ana Pérez", "ana@mail.com", "099123456", null);
+
+        assertThrows(ClienteException.class, () ->
+            sistema.modificarCliente(c.getId(), "Otro Nombre", "ana@mail.com", "123", null));
+
+        assertEquals("Ana Pérez", c.getNombreCompleto());
+    }
+
+    @Test
     void modificarFallaSiNoExiste() {
         ClienteException ex = assertThrows(ClienteException.class, () ->
             sistema.modificarCliente(9999L, "Ana", "a@mail.com", "099", null));
@@ -98,6 +175,17 @@ class SistemaStudioTest {
 
         assertFalse(repositorio.existsById(c.getId()));
         assertEquals(0, repositorio.count());
+    }
+
+    @Test
+    void noEliminaUnClienteQueTieneTurnos() throws ClienteException {
+        Cliente c = sistema.crearCliente("Ana Pérez", "ana@mail.com", "099123456", null);
+        agendarTurnoDe(c);
+
+        ClienteException ex = assertThrows(ClienteException.class, () -> sistema.eliminarCliente(c.getId()));
+
+        assertEquals("No se puede eliminar un cliente que tiene turnos.", ex.getMessage());
+        assertTrue(repositorio.existsById(c.getId()));
     }
 
     @Test
