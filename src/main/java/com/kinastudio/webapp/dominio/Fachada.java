@@ -1,13 +1,18 @@
 package com.kinastudio.webapp.dominio;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
 
 import com.kinastudio.webapp.dominio.excepciones.ClienteException;
 import com.kinastudio.webapp.dominio.excepciones.MaterialException;
+import com.kinastudio.webapp.dominio.excepciones.PagoException;
 import com.kinastudio.webapp.dominio.excepciones.ServicioException;
+import com.kinastudio.webapp.dominio.excepciones.TurnoException;
 import com.kinastudio.webapp.dominio.excepciones.UsuarioException;
 
 @Component
@@ -106,5 +111,25 @@ public class Fachada {
 
     public List<Servicio> listarServicios() throws ServicioException {
         return sistemaStudio.listarServicios();
+    }
+
+    public void registrarPago(MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago tipo, long idTurno) throws PagoException {
+    sistemaPago.registrarPago(metodoPago, monto, fechaPago, tipo, idTurno);
+    }
+
+    public Turno crearTurno(LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio, String telefonoCliente, String nombreCliente, String mailCliente) throws TurnoException, ClienteException {
+        return sistemaAgenda.crearTurno(fecha, hora, idEsteticista, idServicio, telefonoCliente, nombreCliente, mailCliente);
+    }
+
+    public List<Turno> listarTurnos(LocalDate desde, LocalDate hasta, Long idEsteticista, String nombreUsuarioLogueado) throws TurnoException {
+        return sistemaAgenda.listarTurnos(desde, hasta, idEsteticista, nombreUsuarioLogueado);
+    }
+
+    public Turno modificarTurno(long id, LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio) throws TurnoException {
+        return sistemaAgenda.modificarTurno(id, fecha, hora, idEsteticista, idServicio);
+    }
+
+    public Turno cancelarTurno(long id, boolean devolverSenia) throws TurnoException {
+        return sistemaAgenda.cancelarTurno(id, devolverSenia);
     }
 }

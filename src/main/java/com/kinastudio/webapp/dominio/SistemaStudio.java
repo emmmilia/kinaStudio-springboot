@@ -28,7 +28,8 @@ public class SistemaStudio {
     public Cliente crearCliente(String nombreCompleto, String email, String telefono, String notas) throws ClienteException {      
         validarCliente(nombreCompleto, email, telefono);
 
-        Cliente nuevo = new Cliente(nombreCompleto.trim(), email, telefono.trim(), notas);
+        String telefonoNormalizado = Telefonos.normalizar(telefono);
+        Cliente nuevo = new Cliente(nombreCompleto.trim(), email, telefonoNormalizado, notas);
         return clienteRepository.save(nuevo);
     }
 
@@ -42,7 +43,8 @@ public class SistemaStudio {
         validarCliente(nombreCompleto, email, telefono);
         cliente.setNombreCompleto(nombreCompleto);
         cliente.setEmail(email);
-        cliente.setTelefono(telefono);
+        String telefonoNormalizado = Telefonos.normalizar(telefono);
+        cliente.setTelefono(telefonoNormalizado);
         cliente.setNotas(notas);
         return clienteRepository.save(cliente);
     }
