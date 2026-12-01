@@ -1,7 +1,6 @@
 package com.kinastudio.webapp.presentadores;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,8 +30,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 @RequestMapping("/studio")
 public class PresentadorStudio {
     private Fachada fachada;
-    private List<Usuario> esteticistas = new ArrayList<>();
-    private List<Material> materiales = new ArrayList<>();
 
     public PresentadorStudio(Fachada fachada) {
         this.fachada = fachada;
@@ -42,9 +39,9 @@ public class PresentadorStudio {
 
     @GetMapping("/vistaConectada")
     public Commands vistaConectada() throws MaterialException, UsuarioException {
-        return Commands.create(Materiales(), Esteticistas());
+        return Commands.create(materiales(), esteticistas());
     }
-    
+
     @GetMapping("/materiales")
     public Commands listarMateriales() throws MaterialException {
         return Commands.create(new Command("listarMateriales", fachada.listarMateriales().stream().map(MaterialDto::new).collect(java.util.stream.Collectors.toList())));
@@ -76,14 +73,14 @@ public class PresentadorStudio {
         return Commands.create(new Command("servicioCreado", null));
     }
 
-    private Command Materiales() throws MaterialException{
-        materiales = fachada.listarMateriales();
-        return new Command("materiales", materiales.stream().map(MaterialDto::new).collect(java.util.stream.Collectors.toList()));
+    private Command materiales() throws MaterialException {
+        List<Material> materiales = fachada.listarMateriales();
+        return new Command("materiales", materiales.stream().map(MaterialDto::new).toList());
     }
 
-    private Command Esteticistas() throws UsuarioException{
-        esteticistas = fachada.listarEsteticistas();
-        return new Command("esteticistas", esteticistas.stream().map(UsuarioDto::new).collect(java.util.stream.Collectors.toList()));
+    private Command esteticistas() throws UsuarioException {
+        List<Usuario> esteticistas = fachada.listarEsteticistas();
+        return new Command("esteticistas", esteticistas.stream().map(UsuarioDto::new).toList());
     }
 
     @PutMapping("/servicios/{id}")
