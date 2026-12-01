@@ -128,4 +128,8 @@ public class Fachada {
     public Turno modificarTurno(long id, LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio) throws TurnoException {
         return sistemaAgenda.modificarTurno(id, fecha, hora, idEsteticista, idServicio);
     }
+
+    public Turno cancelarTurno(long id, boolean devolverSenia) throws TurnoException {
+        return sistemaAgenda.cancelarTurno(id, devolverSenia);
+    }
 }

@@ -400,71 +400,123 @@ class SistemaAgendaTest {
 
     // ---------- Cancelar (RF.16, RF.33, RF.52) ----------
 
-    // @Test
-    // void cancelaUnTurnoSinConfirmar() throws TurnoException {
-    //     Turno t = agendarClientaNueva();
+    private Turno agendarConClienta(Cliente cliente, LocalDate fecha, LocalTime hora) throws TurnoException {
+        return sistema.crearTurno(fecha, hora, ana.getId(), manicura.getId(), cliente.getId(), null, null);
+    }
 
-    //     sistema.cancelarTurno(t.getId());
+    // Un turno confirmado con seña paga, dentro de 3 horas (menos de 24 h de anticipación)
+    private Turno agendarConSeniaParaDentroDeTresHoras(Cliente cliente) throws TurnoException {
+        LocalDateTime enTresHoras = LocalDateTime.now().plusHours(3).withNano(0);
+        Turno t = agendarConClienta(cliente, enTresHoras.toLocalDate(), enTresHoras.toLocalTime());
+        pagarSenia(t);
+        sincronizar();
+        return t;
+    }
 
-    //     assertEquals(Estado.CANCELADO, releer(t.getId()).getEstado());
-    // }
+    // Un turno confirmado con seña paga, dentro de una semana (con anticipación)
+    private Turno agendarConSeniaParaLaSemanaQueViene(Cliente cliente) throws TurnoException {
+        Turno t = agendarConClienta(cliente, EN_UNA_SEMANA, DIEZ);
+        pagarSenia(t);
+        sincronizar();
+        return t;
+    }
 
-    // @Test
-    // void conMasDe24HorasLaSeniaQuedaComoSaldoAFavor() throws TurnoException {
-    //     Cliente lucia = crearCliente();
-    //     Turno t = sistema.crearTurno(EN_UNA_SEMANA, DIEZ, ana.getId(), manicura.getId(), lucia.getId(), null, null);
-    //     pagarSenia(t);
-    //     sincronizar();
+    private BigDecimal saldoDe(Cliente cliente) {
+        sincronizar();
+        return clienteRepository.findById(cliente.getId()).orElseThrow().getSaldoAFavor();
+    }
 
-    //     sistema.cancelarTurno(t.getId());
-    //     sincronizar();
+    @Test
+    void sinSeniaQuedaCanceladoSinSenia() throws TurnoException {
+        Turno t = agendarClientaNueva();
 
-    //     Cliente actualizada = clienteRepository.findById(lucia.getId()).orElseThrow();
-    //     assertEquals(0, SENIA.compareTo(actualizada.getSaldoAFavor()));
-    // }
+        sistema.cancelarTurno(t.getId(), false);
+        Turno cancelado = releer(t.getId());
 
-    // @Test
-    // void conMenosDe24HorasLaSeniaSePierde() throws TurnoException {
-    //     LocalDateTime enTresHoras = LocalDateTime.now().plusHours(3).withNano(0);
-    //     Cliente lucia = crearCliente();
-    //     Turno t = sistema.crearTurno(enTresHoras.toLocalDate(), enTresHoras.toLocalTime(),
-    //             ana.getId(), manicura.getId(), lucia.getId(), null, null);
-    //     pagarSenia(t);
-    //     sincronizar();
+        assertEquals(Estado.CANCELADO, cancelado.getEstado());
+        assertEquals(DestinoSenia.SIN_SENIA, cancelado.getDestinoSenia());
+    }
 
-    //     sistema.cancelarTurno(t.getId());
-    //     sincronizar();
+    @Test
+    void sinSeniaNoSePuedeMarcarComoDevuelta() throws TurnoException {
+        Turno t = agendarClientaNueva();
 
-    //     Cliente actualizada = clienteRepository.findById(lucia.getId()).orElseThrow();
-    //     assertEquals(0, BigDecimal.ZERO.compareTo(actualizada.getSaldoAFavor()));
-    //     assertEquals(Estado.CANCELADO, turnoRepository.findById(t.getId()).orElseThrow().getEstado());
-    // }
+        assertThrows(TurnoException.class, () -> sistema.cancelarTurno(t.getId(), true));
+    }
 
-    // @Test
-    // void elTurnoCanceladoNoSeBorraYConservaSusPagos() throws TurnoException {
-    //     Cliente lucia = crearCliente();
-    //     Turno t = sistema.crearTurno(EN_UNA_SEMANA, DIEZ, ana.getId(), manicura.getId(), lucia.getId(), null, null);
-    //     pagarSenia(t);
-    //     sincronizar();
+    @Test
+    void conMasDe24HorasLaSeniaQuedaComoSaldoAFavor() throws TurnoException {
+        Cliente lucia = crearCliente();
+        Turno t = agendarConSeniaParaLaSemanaQueViene(lucia);
 
-    //     sistema.cancelarTurno(t.getId());
+        sistema.cancelarTurno(t.getId(), false);
 
-    //     assertEquals(1, releer(t.getId()).getPagos().size());
-    // }
+        assertEquals(0, SENIA.compareTo(saldoDe(lucia)));
+        assertEquals(DestinoSenia.SALDO_A_FAVOR, turnoRepository.findById(t.getId()).orElseThrow().getDestinoSenia());
+    }
 
-    // @Test
-    // void noCancelaUnTurnoRealizado() throws TurnoException {
-    //     Turno t = agendarClientaNueva();
-    //     t.setEstado(Estado.REALIZADO);
-    //     turnoRepository.save(t);
+    @Test
+    void conMasDe24HorasSePuedeDevolverYNoSumaSaldo() throws TurnoException {
+        Cliente lucia = crearCliente();
+        Turno t = agendarConSeniaParaLaSemanaQueViene(lucia);
 
-    //     assertThrows(TurnoException.class, () -> sistema.cancelarTurno(t.getId()));
-    // }
+        sistema.cancelarTurno(t.getId(), true);
 
-    // @Test
-    // void noCancelaUnTurnoInexistente() {
-    //     assertThrows(TurnoException.class, () -> sistema.cancelarTurno(ID_INEXISTENTE));
-    // }
+        assertEquals(0, BigDecimal.ZERO.compareTo(saldoDe(lucia)));
+        assertEquals(DestinoSenia.DEVUELTA, turnoRepository.findById(t.getId()).orElseThrow().getDestinoSenia());
+    }
+
+    @Test
+    void conMenosDe24HorasLaSeniaQuedaRetenida() throws TurnoException {
+        Cliente lucia = crearCliente();
+        Turno t = agendarConSeniaParaDentroDeTresHoras(lucia);
+
+        sistema.cancelarTurno(t.getId(), false);
+
+        assertEquals(0, BigDecimal.ZERO.compareTo(saldoDe(lucia)));
+        Turno cancelado = turnoRepository.findById(t.getId()).orElseThrow();
+        assertEquals(Estado.CANCELADO, cancelado.getEstado());
+        assertEquals(DestinoSenia.RETENIDA, cancelado.getDestinoSenia());
+    }
+
+    @Test
+    void conMenosDe24HorasNoSePuedeDevolverLaSenia() throws TurnoException {
+        Turno t = agendarConSeniaParaDentroDeTresHoras(crearCliente());
+
+        assertThrows(TurnoException.class, () -> sistema.cancelarTurno(t.getId(), true));
+    }
+
+    @Test
+    void conSeniaYSinClientaNoPuedeAcreditarSaldo() throws TurnoException {
+        Turno t = agendarClientaNueva();
+        pagarSenia(t);
+        sincronizar();
+
+        assertThrows(TurnoException.class, () -> sistema.cancelarTurno(t.getId(), false));
+    }
+
+    @Test
+    void elTurnoCanceladoNoSeBorraYConservaSusPagos() throws TurnoException {
+        Turno t = agendarConSeniaParaLaSemanaQueViene(crearCliente());
+
+        sistema.cancelarTurno(t.getId(), false);
+
+        assertEquals(1, releer(t.getId()).getPagos().size());
+    }
+
+    @Test
+    void noCancelaUnTurnoRealizado() throws TurnoException {
+        Turno t = agendarClientaNueva();
+        t.setEstado(Estado.REALIZADO);
+        turnoRepository.save(t);
+
+        assertThrows(TurnoException.class, () -> sistema.cancelarTurno(t.getId(), false));
+    }
+
+    @Test
+    void noCancelaUnTurnoInexistente() {
+        assertThrows(TurnoException.class, () -> sistema.cancelarTurno(ID_INEXISTENTE, false));
+    }
 
     // ---------- Borrado automático de sin confirmar vencidos ----------
 
@@ -531,7 +583,9 @@ class SistemaAgendaTest {
 
         assertEquals(1, fachada.listarTurnos(EN_UNA_SEMANA, EN_UNA_SEMANA, null, admin.getNombreUsuario()).size());
 
-        Turno modificado = fachada.modificarTurno(t.getId(), EN_UNA_SEMANA, LocalTime.of(12, 0), ana.getId(), manicura.getId());
-        assertEquals(LocalTime.of(12, 0), modificado.getHora());
+        Turno cancelado = fachada.cancelarTurno(t.getId(), false);
+        assertEquals(Estado.CANCELADO, cancelado.getEstado());
     }
+
+    
 }

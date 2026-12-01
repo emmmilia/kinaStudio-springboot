@@ -49,4 +49,10 @@ public class PresentadorAgenda {
         Turno turno = fachada.modificarTurno(id, fecha, hora, idEsteticista, idServicio);
         return Commands.create(new Command("modificarTurno", new TurnoDto(turno)));
     }
+
+    @PutMapping("/turnos/{id}/cancelar")
+    public Commands cancelarTurno(@PathVariable long id, @RequestParam(defaultValue = "false") boolean devolverSenia) throws TurnoException {
+        Turno turno = fachada.cancelarTurno(id, devolverSenia);
+        return Commands.create(new Command("cancelarTurno", new TurnoDto(turno)));
+    }
 }

@@ -1,5 +1,6 @@
 package com.kinastudio.webapp.dominio;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -15,12 +16,13 @@ import com.kinastudio.webapp.dominio.repositorios.ServicioRepository;
 import com.kinastudio.webapp.dominio.repositorios.TurnoRepository;
 import com.kinastudio.webapp.dominio.repositorios.UsuarioRepository;
 
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service 
 public class SistemaAgenda {
 
     private static final int PLAZO_VENCIMIENTO_HORAS = 48;
+    private static final int PLAZO_CANCELACION_HORAS = 24;
 
     private final TurnoRepository turnoRepository;
     private final PagoRepository pagoRepository;
@@ -126,6 +128,46 @@ public class SistemaAgenda {
         turno.setEsteticista(esteticista);
         turno.setServicio(servicio);
         turno.setHoraFin(hora.plusMinutes(servicio.getTiempoEstimado()));
+        return turnoRepository.save(turno);
+    }
+
+    @Transactional
+    public Turno cancelarTurno(long id, boolean devolverSenia) throws TurnoException {
+        Turno turno = turnoRepository.findById(id)
+            .orElseThrow(() -> new TurnoException("Turno no encontrado"));
+        if(turno.getEstado() != Estado.SIN_CONFIRMAR && turno.getEstado() != Estado.CONFIRMADO) {
+            throw new TurnoException("Solo se pueden cancelar turnos sin confirmar o confirmados.");
+        }
+        BigDecimal senia = turno.getPagos().stream()
+            .filter(p -> p.getTipo() == TipoPago.SENA)
+            .map(Pago::getMonto)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        LocalDateTime inicioTurno = LocalDateTime.of(turno.getFecha(), turno.getHora());
+        boolean conAnticipacion = LocalDateTime.now().plusHours(PLAZO_CANCELACION_HORAS).isBefore(inicioTurno);
+        // El sistema decide qué pasa con la seña; Cami solo indica si la devolvió,
+        // y eso únicamente se permite cuando cancelaron con tiempo (RF.33, RF.52)
+        if(senia.signum() == 0) {
+            if(devolverSenia) {
+                throw new TurnoException("El turno no tiene seña para devolver.");
+            }
+            turno.setDestinoSenia(DestinoSenia.SIN_SENIA);
+        } else if(!conAnticipacion) {
+            if(devolverSenia) {
+                throw new TurnoException("La seña solo se devuelve si se cancela con más de 24 horas de anticipación.");
+            }
+            turno.setDestinoSenia(DestinoSenia.RETENIDA);
+        } else if(devolverSenia) {
+            turno.setDestinoSenia(DestinoSenia.DEVUELTA);
+        } else {
+            Cliente cliente = turno.getCliente();
+            if(cliente == null) {
+                throw new TurnoException("El turno no tiene una clienta asociada para acreditarle el saldo a favor.");
+            }
+            cliente.setSaldoAFavor(cliente.getSaldoAFavor().add(senia));
+            clienteRepository.save(cliente);
+            turno.setDestinoSenia(DestinoSenia.SALDO_A_FAVOR);
+        }
+        turno.setEstado(Estado.CANCELADO);
         return turnoRepository.save(turno);
     }
 

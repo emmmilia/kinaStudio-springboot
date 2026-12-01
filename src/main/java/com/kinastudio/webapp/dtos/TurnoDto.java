@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
+import com.kinastudio.webapp.dominio.DestinoSenia;
 import com.kinastudio.webapp.dominio.Estado;
 import com.kinastudio.webapp.dominio.Turno;
 
@@ -14,6 +15,7 @@ public record TurnoDto(
         LocalTime hora,
         LocalTime horaFin,
         Estado estado,
+        DestinoSenia destinoSenia,
         BigDecimal precioFinal,
         Long idEsteticista,
         String nombreEsteticista,
@@ -30,6 +32,7 @@ public record TurnoDto(
                 turno.getHora(),
                 turno.getHoraFin(),
                 turno.getEstado(),
+                turno.getDestinoSenia(),
                 turno.getPrecioFinal(),
                 turno.getEsteticista().getId(),
                 turno.getEsteticista().getNombreCompleto(),

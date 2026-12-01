@@ -1,4 +1,5 @@
 package com.kinastudio.webapp.dominio;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -18,11 +19,11 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
-@Entity 
+@Entity
 @Table(name = "turno")
 public class Turno {
 
-    @Id 
+    @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
 
@@ -66,12 +67,16 @@ public class Turno {
     @Column(name = "hora_fin", nullable = false)
     private LocalTime horaFin;
 
-    protected Turno() {
-}
+    @Enumerated(EnumType.STRING)
+    @Column(name = "destino_senia")
+    private DestinoSenia destinoSenia;
 
-    public Turno(LocalDate fecha, LocalTime hora, Usuario esteticista, Servicio servicio, BigDecimal precioFinal, Cliente cliente,
-        String nombreCliente, String mailCliente, LocalDateTime fechaVencimientoSenia, LocalTime horaFin)
-    {
+    protected Turno() {
+    }
+
+    public Turno(LocalDate fecha, LocalTime hora, Usuario esteticista, Servicio servicio, BigDecimal precioFinal,
+            Cliente cliente, String nombreCliente, String mailCliente, LocalDateTime fechaVencimientoSenia,
+            LocalTime horaFin) {
         this.fecha = fecha;
         this.hora = hora;
         this.esteticista = esteticista;
@@ -139,6 +144,14 @@ public class Turno {
 
     public void setEstado(Estado estado) {
         this.estado = estado;
+    }
+
+    public DestinoSenia getDestinoSenia() {
+        return destinoSenia;
+    }
+
+    public void setDestinoSenia(DestinoSenia destinoSenia) {
+        this.destinoSenia = destinoSenia;
     }
 
     public Cliente getCliente() {
