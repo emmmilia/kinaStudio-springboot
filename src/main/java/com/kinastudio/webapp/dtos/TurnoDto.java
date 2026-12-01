@@ -22,6 +22,7 @@ public record TurnoDto(
         long idServicio,
         String nombreServicio,
         Long idCliente,
+        String telefonoCliente,
         String nombreCliente,
         String mailCliente,
         LocalDateTime fechaVencimientoSenia) {
@@ -39,6 +40,7 @@ public record TurnoDto(
                 turno.getServicio().getId(),
                 turno.getServicio().getNombre(),
                 turno.getCliente() != null ? turno.getCliente().getId() : null,
+                turno.getTelefonoCliente(),
                 turno.getNombreCliente(),
                 turno.getMailCliente(),
                 turno.getFechaVencimientoSenia());

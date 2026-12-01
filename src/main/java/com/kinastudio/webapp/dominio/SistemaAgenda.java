@@ -9,6 +9,7 @@ import java.util.List;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import com.kinastudio.webapp.dominio.excepciones.ClienteException;
 import com.kinastudio.webapp.dominio.excepciones.TurnoException;
 import com.kinastudio.webapp.dominio.repositorios.ClienteRepository;
 import com.kinastudio.webapp.dominio.repositorios.PagoRepository;
@@ -24,6 +25,7 @@ public class SistemaAgenda {
     private static final int PLAZO_VENCIMIENTO_HORAS = 48;
     private static final int PLAZO_CANCELACION_HORAS = 24;
 
+    private final SistemaStudio sistemaStudio;
     private final TurnoRepository turnoRepository;
     private final PagoRepository pagoRepository;
     private final UsuarioRepository usuarioRepository;
@@ -32,15 +34,17 @@ public class SistemaAgenda {
 
     public SistemaAgenda(TurnoRepository turnoRepository, PagoRepository pagoRepository,
                         UsuarioRepository usuarioRepository, ServicioRepository servicioRepository,
-                        ClienteRepository clienteRepository) {
+                        ClienteRepository clienteRepository, SistemaStudio sistemaStudio) {
         this.turnoRepository = turnoRepository;
         this.pagoRepository = pagoRepository;
         this.usuarioRepository = usuarioRepository;
         this.servicioRepository = servicioRepository;
         this.clienteRepository = clienteRepository;
+        this.sistemaStudio = sistemaStudio;
     }
 
-    public Turno crearTurno(LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio, Long idCliente, String nombreCliente, String mailCliente) throws TurnoException {
+    public Turno crearTurno(LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio,
+        String nombreCliente, String mailCliente, String telefonoCliente) throws TurnoException, ClienteException {
         if(fecha == null || hora == null) {
             throw new TurnoException("La fecha y la hora son obligatorias.");
         }
@@ -53,14 +57,22 @@ public class SistemaAgenda {
             .orElseThrow(() -> new TurnoException("Esteticista no encontrada"));
         validarEsteticistaHabilitada(servicio, esteticista);
         Cliente cliente = null;
-        if(idCliente != null) {
-            cliente = clienteRepository.findById(idCliente)
-                .orElseThrow(() -> new TurnoException("Cliente no encontrado"));
+        String telefonoNormalizado = Telefonos.normalizar(telefonoCliente);
+        if(telefonoCliente != null) {
+            cliente = clienteRepository.findByTelefono(telefonoNormalizado);
+            if(cliente == null){
+                cliente = sistemaStudio.crearCliente(nombreCliente, mailCliente, telefonoNormalizado, null);
+                
+            }
             nombreCliente = cliente.getNombreCompleto();
             mailCliente = cliente.getEmail();
+            telefonoNormalizado = cliente.getTelefono();
         }else{
             if(esVacio(nombreCliente)) {
                 throw new TurnoException("El nombre de la clienta es obligatorio.");
+            }
+            if(esVacio(telefonoNormalizado)) {
+                throw new TurnoException("El teléfono de la clienta es obligatorio.");
             }
             if(esVacio(mailCliente) || !ValidadorEmail.esValido(mailCliente)) {
                 throw new TurnoException("El email de la clienta no es válido.");
@@ -68,7 +80,7 @@ public class SistemaAgenda {
         }
         LocalTime horaFin = hora.plusMinutes(servicio.getTiempoEstimado());
         LocalDateTime fechaVencimientoSenia = LocalDateTime.now().plusHours(PLAZO_VENCIMIENTO_HORAS);
-        Turno nuevo = new Turno(fecha, hora, esteticista, servicio, servicio.getPrecioBase(), cliente,
+        Turno nuevo = new Turno(fecha, hora, esteticista, servicio, servicio.getPrecioBase(), cliente, telefonoCliente,
             nombreCliente.trim(), mailCliente.trim(), fechaVencimientoSenia, horaFin);
         return turnoRepository.save(nuevo);
     }

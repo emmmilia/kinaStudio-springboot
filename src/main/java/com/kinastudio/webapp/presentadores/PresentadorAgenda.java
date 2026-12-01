@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.kinastudio.webapp.dominio.Fachada;
 import com.kinastudio.webapp.dominio.Turno;
+import com.kinastudio.webapp.dominio.excepciones.ClienteException;
 import com.kinastudio.webapp.dominio.excepciones.TurnoException;
 import com.kinastudio.webapp.dtos.TurnoDto;
 
@@ -31,8 +32,8 @@ public class PresentadorAgenda {
 
     @PostMapping("/turnos/crear")
     public Commands crearTurno(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime hora, @RequestParam Long idEsteticista,
-        @RequestParam long idServicio, @RequestParam(required = false) Long idCliente, @RequestParam(required = false) String nombreCliente, @RequestParam(required = false) String mailCliente) throws TurnoException {
-        Turno nuevo = fachada.crearTurno(fecha, hora, idEsteticista, idServicio, idCliente, nombreCliente, mailCliente);
+        @RequestParam long idServicio, @RequestParam String telefonoCliente, @RequestParam(required = false) String nombreCliente, @RequestParam(required = false) String mailCliente) throws TurnoException, ClienteException {
+        Turno nuevo = fachada.crearTurno(fecha, hora, idEsteticista, idServicio, telefonoCliente, nombreCliente, mailCliente);
         return Commands.create(new Command("nuevoTurno", new TurnoDto(nuevo)));
     }
 

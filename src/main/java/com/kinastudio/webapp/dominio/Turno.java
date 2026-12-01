@@ -51,6 +51,10 @@ public class Turno {
     @Column(name = "estado", nullable = false)
     private Estado estado;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "destino_senia")
+    private DestinoSenia destinoSenia;
+
     @ManyToOne
     @JoinColumn(name = "id_cliente")
     private Cliente cliente;
@@ -61,22 +65,21 @@ public class Turno {
     @Column(name = "mail_cliente", nullable = false)
     private String mailCliente;
 
+    @Column(name = "telefono_cliente", nullable = false)
+    private String telefonoCliente;
+
     @Column(name = "fecha_vencimiento_senia", nullable = false)
     private LocalDateTime fechaVencimientoSenia;
 
     @Column(name = "hora_fin", nullable = false)
     private LocalTime horaFin;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "destino_senia")
-    private DestinoSenia destinoSenia;
-
     protected Turno() {
     }
 
     public Turno(LocalDate fecha, LocalTime hora, Usuario esteticista, Servicio servicio, BigDecimal precioFinal,
-            Cliente cliente, String nombreCliente, String mailCliente, LocalDateTime fechaVencimientoSenia,
-            LocalTime horaFin) {
+            Cliente cliente, String nombreCliente, String mailCliente, String telefonoCliente,
+            LocalDateTime fechaVencimientoSenia, LocalTime horaFin) {
         this.fecha = fecha;
         this.hora = hora;
         this.esteticista = esteticista;
@@ -85,6 +88,7 @@ public class Turno {
         this.cliente = cliente;
         this.nombreCliente = nombreCliente;
         this.mailCliente = mailCliente;
+        this.telefonoCliente = telefonoCliente;
         this.fechaVencimientoSenia = fechaVencimientoSenia;
         this.horaFin = horaFin;
         this.estado = Estado.SIN_CONFIRMAR;
@@ -176,6 +180,14 @@ public class Turno {
 
     public void setMailCliente(String mailCliente) {
         this.mailCliente = mailCliente;
+    }
+
+    public String getTelefonoCliente() {
+        return telefonoCliente;
+    }
+
+    public void setTelefonoCliente(String telefonoCliente) {
+        this.telefonoCliente = telefonoCliente;
     }
 
     public LocalDateTime getFechaVencimientoSenia() {

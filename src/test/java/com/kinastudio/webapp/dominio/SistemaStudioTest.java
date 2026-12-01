@@ -77,7 +77,7 @@ class SistemaStudioTest {
 
         assertEquals("Ana Gómez", modificado.getNombreCompleto());
         assertEquals("nuevo@mail.com", modificado.getEmail());
-        assertEquals("098000000", modificado.getTelefono());
+        assertEquals("59898000000", modificado.getTelefono());
         assertEquals("vip", modificado.getNotas());
     }
 

@@ -14,7 +14,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.kinastudio.webapp.dominio.excepciones.PagoException;
-import com.kinastudio.webapp.dominio.excepciones.TurnoException;
 import com.kinastudio.webapp.dominio.repositorios.PagoRepository;
 import com.kinastudio.webapp.dominio.repositorios.ServicioRepository;
 import com.kinastudio.webapp.dominio.repositorios.UsuarioRepository;
@@ -39,17 +38,17 @@ class SistemaPagoTest {
     @Autowired
     private ServicioRepository servicioRepository;
 
-    private Turno agendarTurno() throws TurnoException {
+    private Turno agendarTurno() throws Exception {
         Usuario ana = usuarioRepository.save(new Usuario("ana.pagos@kina.test", "ana.pagos",
                 "hash-de-prueba", "Ana", TipoUsuario.ESTETICISTA));
         Servicio manicura = servicioRepository.save(new Servicio("Manicura", List.of(ana), 60,
                 List.of(), new BigDecimal("1200.00")));
         return fachada.crearTurno(LocalDate.now().plusDays(7), LocalTime.of(10, 0), ana.getId(),
-                manicura.getId(), null, "Lucía Pérez", "lucia@kina.test");
+                manicura.getId(), "Lucía Pérez", "lucia@kina.test", "099123456");
     }
 
     @Test
-    void registraUnPagoAsociadoAlTurno() throws TurnoException, PagoException {
+    void registraUnPagoAsociadoAlTurno() throws Exception {
         Turno turno = agendarTurno();
 
         fachada.registrarPago(MetodoPago.TRANSFERENCIA, SENIA, LocalDateTime.now(), TipoPago.SENA, turno.getId());

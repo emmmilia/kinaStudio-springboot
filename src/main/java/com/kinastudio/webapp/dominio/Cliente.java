@@ -23,10 +23,10 @@ public class Cliente {
     @Column(nullable = false)
     private String nombreCompleto;
 
-    @Column(unique = true)
+    @Column(unique = true, nullable = false)
     private String email;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String telefono;
 
     @Column(precision = 10, scale = 2)
