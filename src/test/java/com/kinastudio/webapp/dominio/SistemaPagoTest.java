@@ -41,6 +41,9 @@ class SistemaPagoTest {
     @Autowired
     private ServicioRepository servicioRepository;
 
+    @Autowired
+    private SistemaPago sistemaPago;
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -74,4 +77,49 @@ class SistemaPagoTest {
         assertThrows(PagoException.class, () -> fachada.registrarPago(MetodoPago.EFECTIVO, SENIA,
                 LocalDateTime.now(), TipoPago.SENA, 999L));
     }
+
+    // ---------- Modificar ----------
+
+// Registra una seña y devuelve el pago, leído de nuevo desde la base
+private Pago registrarSenia() throws Exception {
+    Turno turno = agendarTurno();
+    fachada.registrarPago(MetodoPago.TRANSFERENCIA, SENIA, LocalDateTime.now(), TipoPago.SENA, turno.getId());
+    entityManager.flush();
+    entityManager.clear();
+    return turnoRepository.findById(turno.getId()).orElseThrow().getPagos().get(0);
+}
+
+@Test
+void modificaLosDatosDelPago() throws Exception {
+    Pago pago = registrarSenia();
+    BigDecimal nuevoMonto = new BigDecimal("1200.00");
+    LocalDateTime nuevaFecha = LocalDateTime.now().minusDays(1).withNano(0);
+
+    Pago modificado = sistemaPago.modificarPago(pago.getId(), MetodoPago.EFECTIVO, nuevoMonto,
+            nuevaFecha, TipoPago.SENA);
+
+    assertEquals(MetodoPago.EFECTIVO, modificado.getMetodoPago());
+    assertEquals(0, nuevoMonto.compareTo(modificado.getMonto()));
+    assertEquals(nuevaFecha, modificado.getFechaPago());
+    assertEquals(TipoPago.SENA, modificado.getTipo());
+}
+
+@Test
+void elPagoModificadoSigueEnElTurno() throws Exception {
+    Pago pago = registrarSenia();
+
+    sistemaPago.modificarPago(pago.getId(), MetodoPago.EFECTIVO, SENIA, LocalDateTime.now(), TipoPago.SENA);
+    entityManager.flush();
+    entityManager.clear();
+
+    Turno turno = turnoRepository.findAll().get(0);
+    assertEquals(1, turno.getPagos().size());
+    assertEquals(MetodoPago.EFECTIVO, turno.getPagos().get(0).getMetodoPago());
+}
+
+@Test
+void noModificaUnPagoInexistente() {
+    assertThrows(PagoException.class, () -> sistemaPago.modificarPago(999999L, MetodoPago.EFECTIVO,
+            SENIA, LocalDateTime.now(), TipoPago.SENA));
+}
 }
