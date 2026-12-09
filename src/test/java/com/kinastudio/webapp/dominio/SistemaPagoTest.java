@@ -14,9 +14,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.kinastudio.webapp.dominio.excepciones.PagoException;
-import com.kinastudio.webapp.dominio.repositorios.PagoRepository;
 import com.kinastudio.webapp.dominio.repositorios.ServicioRepository;
+import com.kinastudio.webapp.dominio.repositorios.TurnoRepository;
 import com.kinastudio.webapp.dominio.repositorios.UsuarioRepository;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 // Pruebas del registro de pagos de un turno, a través de la Fachada.
 // Corren contra la base H2 en memoria; @Transactional deshace lo que guarda cada test.
@@ -30,13 +33,16 @@ class SistemaPagoTest {
     private Fachada fachada;
 
     @Autowired
-    private PagoRepository pagoRepository;
+    private TurnoRepository turnoRepository;
 
     @Autowired
     private UsuarioRepository usuarioRepository;
 
     @Autowired
     private ServicioRepository servicioRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     private Turno agendarTurno() throws Exception {
         Usuario ana = usuarioRepository.save(new Usuario("ana.pagos@kina.test", "ana.pagos",
@@ -53,9 +59,12 @@ class SistemaPagoTest {
 
         fachada.registrarPago(MetodoPago.TRANSFERENCIA, SENIA, LocalDateTime.now(), TipoPago.SENA, turno.getId());
 
-        List<Pago> pagos = pagoRepository.findAll();
+        // Se vacía la memoria de JPA para leer el turno de nuevo desde la base
+        entityManager.flush();
+        entityManager.clear();
+        List<Pago> pagos = turnoRepository.findById(turno.getId()).orElseThrow().getPagos();
+
         assertEquals(1, pagos.size());
-        assertEquals(turno.getId(), pagos.get(0).getTurno().getId());
         assertEquals(TipoPago.SENA, pagos.get(0).getTipo());
         assertEquals(0, SENIA.compareTo(pagos.get(0).getMonto()));
     }
@@ -63,6 +72,6 @@ class SistemaPagoTest {
     @Test
     void noRegistraUnPagoDeUnTurnoInexistente() {
         assertThrows(PagoException.class, () -> fachada.registrarPago(MetodoPago.EFECTIVO, SENIA,
-                LocalDateTime.now(), TipoPago.SENA, 999999L));
+                LocalDateTime.now(), TipoPago.SENA, 999L));
     }
 }

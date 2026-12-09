@@ -36,18 +36,17 @@ public class Pago {
     @Column(name = "tipo_pago", nullable = false)
     private TipoPago tipo; //senia o saldo
 
-    @ManyToOne @JoinColumn(name = "id_turno")
-    private Turno turno;
+    @Column (name = "propina", precision = 10, scale = 2)
+    private BigDecimal propina;
 
     protected Pago() {
     }
 
-    public Pago(MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago tipo, Turno turno) {
+    public Pago(MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago tipo) {
         this.metodoPago = metodoPago;
         this.monto = monto;
         this.fechaPago = fechaPago;
         this.tipo = tipo;
-        this.turno = turno;
     }
 
     public long getId() {
@@ -86,7 +85,11 @@ public class Pago {
         this.tipo = tipo;
     }
 
-    public Turno getTurno() {
-        return turno;
+    public BigDecimal getPropina() {
+        return propina;
+    }
+
+    public void setPropina(BigDecimal propina) {
+        this.propina = propina;
     }
 }

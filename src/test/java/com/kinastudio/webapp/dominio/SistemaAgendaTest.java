@@ -105,7 +105,7 @@ class SistemaAgendaTest {
     }
 
     private void pagarSenia(Turno turno) {
-        pagoRepository.save(new Pago(MetodoPago.TRANSFERENCIA, SENIA, LocalDateTime.now(), TipoPago.SENA, turno));
+        turno.getPagos().add(new Pago(MetodoPago.TRANSFERENCIA, SENIA, LocalDateTime.now(), TipoPago.SENA));
         turno.setEstado(Estado.CONFIRMADO);
         turnoRepository.save(turno);
     }
@@ -731,7 +731,8 @@ class SistemaAgendaTest {
     @Test
     void noBorraUnSinConfirmarQueTengaPagos() throws Exception {
         Turno t = agendarConSeniaVencida();
-        pagoRepository.save(new Pago(MetodoPago.EFECTIVO, SENIA, LocalDateTime.now(), TipoPago.SENA, t));
+        t.getPagos().add(new Pago(MetodoPago.EFECTIVO, SENIA, LocalDateTime.now(), TipoPago.SENA));
+        turnoRepository.save(t);
         sincronizar();
 
         sistema.borrarTurnosSinConfirmarVencidos();
