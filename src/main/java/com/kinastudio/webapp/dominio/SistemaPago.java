@@ -3,7 +3,9 @@ package com.kinastudio.webapp.dominio;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import java.util.Optional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.kinastudio.webapp.dominio.excepciones.PagoException;
 import com.kinastudio.webapp.dominio.repositorios.ClienteRepository;
@@ -23,10 +25,27 @@ public class SistemaPago {
         this.turnoRepository = turnoRepository;
     }
 
-    public void registrarPago(MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago tipo, long idTurno) throws PagoException {
-    Turno turno = turnoRepository.findById(idTurno)
-        .orElseThrow(() -> new PagoException("Turno no encontrado"));
-    Pago pago = new Pago(metodoPago, monto, fechaPago, tipo, turno);
-    pagoRepository.save(pago);
-}
-}
+    @Transactional
+    public Pago registrarPago(Long idTurno, MetodoPago metodoPago, BigDecimal monto,
+                          LocalDateTime fechaPago, TipoPago tipo) throws PagoException {
+        Turno turno = turnoRepository.findById(idTurno)
+            .orElseThrow(() -> new PagoException("Turno no encontrado"));
+        Pago pago = new Pago(metodoPago, monto, fechaPago, tipo);
+        turno.getPagos().add(pago);
+        turnoRepository.save(turno);
+    return pago;
+    }
+
+    public Pago modificarPago(Long id, MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago tipo) throws PagoException {
+        Pago pago = pagoRepository.findById(id)
+                .orElseThrow(() -> new PagoException("Pago no encontrado"));
+            pago.setMetodoPago(metodoPago);
+            pago.setMonto(monto);
+            pago.setFechaPago(fechaPago);
+            pago.setTipo(tipo);
+        return pagoRepository.save(pago);
+        }
+    }
+    
+    
+

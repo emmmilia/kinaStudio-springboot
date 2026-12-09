@@ -113,8 +113,8 @@ public class Fachada {
         return sistemaStudio.listarServicios();
     }
 
-    public void registrarPago(MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago tipo, long idTurno) throws PagoException {
-    sistemaPago.registrarPago(metodoPago, monto, fechaPago, tipo, idTurno);
+    public void registrarPago(MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago tipo, Long idTurno) throws PagoException {
+        sistemaPago.registrarPago(idTurno, metodoPago, monto, fechaPago, tipo);
     }
 
     public Turno crearTurno(LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio, String nombreCliente, String mailCliente, String telefonoCliente, Integer duracionMin) throws TurnoException, ClienteException {
@@ -131,5 +131,9 @@ public class Fachada {
 
     public Turno cancelarTurno(long id, boolean devolverSenia) throws TurnoException {
         return sistemaAgenda.cancelarTurno(id, devolverSenia);
+    }
+
+    public Pago modificarPago(Long id, MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago tipo) throws PagoException {
+       return sistemaPago.modificarPago(id, metodoPago, monto, fechaPago, tipo);
     }
 }

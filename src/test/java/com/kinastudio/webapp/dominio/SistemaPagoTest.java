@@ -14,9 +14,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.kinastudio.webapp.dominio.excepciones.PagoException;
-import com.kinastudio.webapp.dominio.repositorios.PagoRepository;
 import com.kinastudio.webapp.dominio.repositorios.ServicioRepository;
+import com.kinastudio.webapp.dominio.repositorios.TurnoRepository;
 import com.kinastudio.webapp.dominio.repositorios.UsuarioRepository;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 // Pruebas del registro de pagos de un turno, a través de la Fachada.
 // Corren contra la base H2 en memoria; @Transactional deshace lo que guarda cada test.
@@ -30,13 +33,19 @@ class SistemaPagoTest {
     private Fachada fachada;
 
     @Autowired
-    private PagoRepository pagoRepository;
+    private TurnoRepository turnoRepository;
 
     @Autowired
     private UsuarioRepository usuarioRepository;
 
     @Autowired
     private ServicioRepository servicioRepository;
+
+    @Autowired
+    private SistemaPago sistemaPago;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     private Turno agendarTurno() throws Exception {
         Usuario ana = usuarioRepository.save(new Usuario("ana.pagos@kina.test", "ana.pagos",
@@ -53,9 +62,12 @@ class SistemaPagoTest {
 
         fachada.registrarPago(MetodoPago.TRANSFERENCIA, SENIA, LocalDateTime.now(), TipoPago.SENA, turno.getId());
 
-        List<Pago> pagos = pagoRepository.findAll();
+        // Se vacía la memoria de JPA para leer el turno de nuevo desde la base
+        entityManager.flush();
+        entityManager.clear();
+        List<Pago> pagos = turnoRepository.findById(turno.getId()).orElseThrow().getPagos();
+
         assertEquals(1, pagos.size());
-        assertEquals(turno.getId(), pagos.get(0).getTurno().getId());
         assertEquals(TipoPago.SENA, pagos.get(0).getTipo());
         assertEquals(0, SENIA.compareTo(pagos.get(0).getMonto()));
     }
@@ -63,6 +75,51 @@ class SistemaPagoTest {
     @Test
     void noRegistraUnPagoDeUnTurnoInexistente() {
         assertThrows(PagoException.class, () -> fachada.registrarPago(MetodoPago.EFECTIVO, SENIA,
-                LocalDateTime.now(), TipoPago.SENA, 999999L));
+                LocalDateTime.now(), TipoPago.SENA, 999L));
     }
+
+    // ---------- Modificar ----------
+
+// Registra una seña y devuelve el pago, leído de nuevo desde la base
+private Pago registrarSenia() throws Exception {
+    Turno turno = agendarTurno();
+    fachada.registrarPago(MetodoPago.TRANSFERENCIA, SENIA, LocalDateTime.now(), TipoPago.SENA, turno.getId());
+    entityManager.flush();
+    entityManager.clear();
+    return turnoRepository.findById(turno.getId()).orElseThrow().getPagos().get(0);
+}
+
+@Test
+void modificaLosDatosDelPago() throws Exception {
+    Pago pago = registrarSenia();
+    BigDecimal nuevoMonto = new BigDecimal("1200.00");
+    LocalDateTime nuevaFecha = LocalDateTime.now().minusDays(1).withNano(0);
+
+    Pago modificado = sistemaPago.modificarPago(pago.getId(), MetodoPago.EFECTIVO, nuevoMonto,
+            nuevaFecha, TipoPago.SENA);
+
+    assertEquals(MetodoPago.EFECTIVO, modificado.getMetodoPago());
+    assertEquals(0, nuevoMonto.compareTo(modificado.getMonto()));
+    assertEquals(nuevaFecha, modificado.getFechaPago());
+    assertEquals(TipoPago.SENA, modificado.getTipo());
+}
+
+@Test
+void elPagoModificadoSigueEnElTurno() throws Exception {
+    Pago pago = registrarSenia();
+
+    sistemaPago.modificarPago(pago.getId(), MetodoPago.EFECTIVO, SENIA, LocalDateTime.now(), TipoPago.SENA);
+    entityManager.flush();
+    entityManager.clear();
+
+    Turno turno = turnoRepository.findAll().get(0);
+    assertEquals(1, turno.getPagos().size());
+    assertEquals(MetodoPago.EFECTIVO, turno.getPagos().get(0).getMetodoPago());
+}
+
+@Test
+void noModificaUnPagoInexistente() {
+    assertThrows(PagoException.class, () -> sistemaPago.modificarPago(999999L, MetodoPago.EFECTIVO,
+            SENIA, LocalDateTime.now(), TipoPago.SENA));
+}
 }

@@ -7,6 +7,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -33,7 +34,8 @@ public class Turno {
     @Column(name = "hora", nullable = false)
     private LocalTime hora;
 
-    @OneToMany(mappedBy = "turno")
+    @OneToMany(cascade = CascadeType.ALL)
+    @JoinColumn(name = "id_turno")
     private List<Pago> pagos = new ArrayList<>();
 
     @ManyToOne(optional = false)
