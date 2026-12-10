@@ -1,5 +1,6 @@
 package com.kinastudio.webapp.presentadores;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -33,8 +34,17 @@ public class PresentadorCliente {
     }
 
     @GetMapping
-    public List<Cliente> listarClientes() throws ClienteException {
-        return fachada.listarClientes();
+    public List<ClienteDto> listarClientes() throws ClienteException {
+        List<ClienteDto> clientes = new ArrayList<>();
+        for (Cliente cliente : fachada.listarClientes()) {
+            clientes.add(new ClienteDto(cliente));
+        }
+        return clientes;
+    }
+
+    @GetMapping("/{id}")
+    public ClienteDto buscarCliente(@PathVariable Long id) throws ClienteException {
+        return new ClienteDto(fachada.buscarCliente(id));
     }
 
     @PutMapping("/{id}")
