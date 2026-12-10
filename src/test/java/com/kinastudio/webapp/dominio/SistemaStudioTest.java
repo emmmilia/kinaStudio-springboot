@@ -113,6 +113,37 @@ class SistemaStudioTest {
         assertEquals(2, sistema.listarClientes().size());
     }
 
+
+        // ---------- Buscar ----------
+
+    @Test
+    void buscarDevuelveLaClientaConSaldoEnCero() throws ClienteException {
+        Cliente c = sistema.crearCliente("Ana Pérez", "ana@mail.com", "099123456", null);
+
+        Cliente encontrada = sistema.buscarCliente(c.getId());
+
+        assertEquals("Ana Pérez", encontrada.getNombreCompleto());
+        assertEquals(0, BigDecimal.ZERO.compareTo(encontrada.getSaldoAFavor()));
+    }
+
+    @Test
+    void buscarDevuelveElSaldoAFavorGuardado() throws ClienteException {
+        Cliente c = sistema.crearCliente("Ana Pérez", "ana@mail.com", "099123456", null);
+        c.setSaldoAFavor(new BigDecimal("500.00"));
+        repositorio.save(c);
+
+        Cliente encontrada = sistema.buscarCliente(c.getId());
+
+        assertEquals(0, new BigDecimal("500.00").compareTo(encontrada.getSaldoAFavor()));
+    }
+
+    @Test
+    void buscarFallaSiNoExiste() {
+        ClienteException ex = assertThrows(ClienteException.class, () ->
+            sistema.buscarCliente(9999L));
+        assertEquals("Cliente no encontrado", ex.getMessage());
+    }
+
         // ---------- Modificar ----------
 
     @Test

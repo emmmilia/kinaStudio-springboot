@@ -47,6 +47,11 @@ public class SistemaStudio {
         return clienteRepository.findAll();
     }
 
+    public Cliente buscarCliente(Long id) throws ClienteException {
+        return clienteRepository.findById(id)
+        .orElseThrow(() -> new ClienteException("Cliente no encontrado"));
+    }
+
     public Cliente modificarCliente(Long id, String nombreCompleto, String email, String telefono, String notas) throws ClienteException {
         Cliente cliente = clienteRepository.findById(id)
             .orElseThrow(() -> new ClienteException("Cliente no encontrado"));
