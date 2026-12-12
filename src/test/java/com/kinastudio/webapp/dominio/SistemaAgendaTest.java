@@ -344,6 +344,67 @@ class SistemaAgendaTest {
         assertEquals(Estado.SIN_CONFIRMAR, nuevo.getEstado());
     }
 
+        // ---------- Disponibilidad de la clienta ----------
+
+    // Lucía con bea (pedicura), así el choque es por la clienta y no por la esteticista
+    private Turno agendarLuciaConBea(LocalTime hora) throws Exception {
+        Servicio pedicura = crearServicio("Pedicura", List.of(bea), TIEMPO, PRECIO);
+        return sistema.crearTurno(EN_UNA_SEMANA, hora, bea.getId(), pedicura.getId(),
+                "Lucía Pérez", "lucia@kina.test", TELEFONO, null);
+    }
+
+    @Test
+    void noCreaUnTurnoQueSeSolapaConOtroDeLaMismaClienta() throws Exception {
+        agendarLucia(EN_UNA_SEMANA, DIEZ);
+
+        TurnoException ex = assertThrows(TurnoException.class, () -> agendarLuciaConBea(LocalTime.of(10, 30)));
+        assertEquals("La clienta ya tiene un turno en ese horario.", ex.getMessage());
+    }
+
+    @Test
+    void laClientaPuedeAgendarJustoCuandoTerminaOtroTurno() throws Exception {
+        agendarLucia(EN_UNA_SEMANA, DIEZ);
+
+        Turno t = agendarLuciaConBea(LocalTime.of(11, 0));
+
+        assertEquals(LocalTime.of(11, 0), t.getHora());
+    }
+
+    @Test
+    void unTurnoCanceladoDeLaClientaNoLaBloquea() throws Exception {
+        Turno t = agendarLucia(EN_UNA_SEMANA, DIEZ);
+        t.setEstado(Estado.CANCELADO);
+        turnoRepository.save(t);
+        sincronizar();
+
+        Turno nuevo = agendarLuciaConBea(DIEZ);
+
+        assertEquals(bea.getId(), nuevo.getEsteticista().getId());
+    }
+
+    @Test
+    void noMueveUnTurnoSobreOtroDeLaMismaClienta() throws Exception {
+        agendarLucia(EN_UNA_SEMANA, DIEZ);
+        Turno conBea = agendarLuciaConBea(LocalTime.of(14, 0));
+
+        TurnoException ex = assertThrows(TurnoException.class, () -> sistema.modificarTurno(conBea.getId(),
+                EN_UNA_SEMANA, LocalTime.of(10, 30), bea.getId(), conBea.getServicio().getId(), null));
+        assertEquals("La clienta ya tiene un turno en ese horario.", ex.getMessage());
+    }
+
+    @Test
+    void sePuedeModificarUnTurnoSinClienta() throws Exception {
+        // Un turno viejo sin clienta asociada (la columna id_cliente admite null)
+        Turno sinClienta = turnoRepository.save(new Turno(EN_UNA_SEMANA, DIEZ, ana, manicura, PRECIO, null,
+                "Sin Clienta", "sin@kina.test", TELEFONO_NORMALIZADO, LocalDateTime.now().plusHours(48),
+                LocalTime.of(11, 0)));
+
+        Turno modificado = sistema.modificarTurno(sinClienta.getId(), EN_UNA_SEMANA, LocalTime.of(15, 0),
+                ana.getId(), manicura.getId(), null);
+
+        assertEquals(LocalTime.of(15, 0), modificado.getHora());
+    }
+
     // ---------- Ver agenda (RF.15) ----------
 
     // Un turno de ana (manicura) y uno de bea (pedicura), el mismo día

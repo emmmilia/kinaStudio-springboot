@@ -73,6 +73,10 @@ public class Fachada {
         return sistemaStudio.listarClientes();
     }
 
+    public Cliente buscarCliente(Long id) throws ClienteException {
+        return sistemaStudio.buscarCliente(id);
+    }
+
     public Cliente modificarCliente(Long id, String nombreCompleto, String email, String telefono, String notas) throws ClienteException {
         return sistemaStudio.modificarCliente(id, nombreCompleto, email, telefono, notas);
     }
