@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import com.kinastudio.webapp.dominio.excepciones.ClienteException;
 import com.kinastudio.webapp.dominio.excepciones.TurnoException;
+import com.kinastudio.webapp.dominio.repositorios.BloqueoHorarioRepository;
 import com.kinastudio.webapp.dominio.repositorios.ClienteRepository;
 import com.kinastudio.webapp.dominio.repositorios.PagoRepository;
 import com.kinastudio.webapp.dominio.repositorios.ServicioRepository;
@@ -30,21 +31,25 @@ public class SistemaAgenda {
     // Para el turno que se está creando: todavía no hay un id que excluir al buscar solapamientos
     private static final long SIN_TURNO = -1L;
 
+    private static final int MAXIMO_MOTIVO = 100;
+
     private final SistemaStudio sistemaStudio;
     private final TurnoRepository turnoRepository;
     private final PagoRepository pagoRepository;
     private final UsuarioRepository usuarioRepository;
     private final ServicioRepository servicioRepository;
     private final ClienteRepository clienteRepository;
+    private final BloqueoHorarioRepository bloqueoHorarioRepository;
 
     public SistemaAgenda(TurnoRepository turnoRepository, PagoRepository pagoRepository,
                         UsuarioRepository usuarioRepository, ServicioRepository servicioRepository,
-                        ClienteRepository clienteRepository, SistemaStudio sistemaStudio) {
+                        ClienteRepository clienteRepository, BloqueoHorarioRepository bloqueoHorarioRepository, SistemaStudio sistemaStudio) {
         this.turnoRepository = turnoRepository;
         this.pagoRepository = pagoRepository;
         this.usuarioRepository = usuarioRepository;
         this.servicioRepository = servicioRepository;
         this.clienteRepository = clienteRepository;
+        this.bloqueoHorarioRepository = bloqueoHorarioRepository;
         this.sistemaStudio = sistemaStudio;
     }
 
@@ -68,6 +73,7 @@ public class SistemaAgenda {
         validarEsteticistaHabilitada(servicio, esteticista);
         LocalTime horaFin = calcularHoraFin(servicio, hora, duracionMin);
         validarDisponibilidad(esteticista, fecha, hora, horaFin, SIN_TURNO);
+         validarSinBloqueo(esteticista, fecha, hora, horaFin);
 
         Cliente cliente = clienteRepository.findByTelefono(telefono);
         if(cliente != null) {
@@ -91,22 +97,6 @@ public class SistemaAgenda {
         return hora.plusMinutes(duracion);
     }
 
-    private void validarDisponibilidad(Usuario esteticista, LocalDate fecha, LocalTime hora, LocalTime horaFin, long idTurnoExcluido) throws TurnoException {
-        long solapados = turnoRepository.contarSolapamientos(esteticista.getId(), fecha, hora, horaFin,
-            Estado.CANCELADO, idTurnoExcluido);
-        if(solapados > 0) {
-            throw new TurnoException("La esteticista ya tiene un turno en ese horario.");
-        }
-    }
-
-    private void validarDisponibilidadCliente(Cliente cliente, LocalDate fecha, LocalTime hora, LocalTime horaFin, long idTurnoExcluido) throws TurnoException {
-        long solapados = turnoRepository.contarSolapamientosDeCliente(cliente.getId(), fecha, hora, horaFin,
-            Estado.CANCELADO, idTurnoExcluido);
-        if(solapados > 0) {
-            throw new TurnoException("La clienta ya tiene un turno en ese horario.");
-        }
-    }
-
     public List<Turno> listarTurnos(LocalDate desde, LocalDate hasta, Long idEsteticista,
                                 String nombreUsuarioLogueado) throws TurnoException {
         if(desde == null || hasta == null) {
@@ -127,13 +117,6 @@ public class SistemaAgenda {
             return turnoRepository.findByFechaBetweenOrderByFechaAscHoraAsc(desde, hasta);
         }
         return turnoRepository.findByEsteticistaIdAndFechaBetweenOrderByFechaAscHoraAsc(idEsteticista, desde, hasta);
-    }
-
-    private void validarEsteticistaHabilitada(Servicio servicio, Usuario esteticista) throws TurnoException {
-    boolean habilitada = servicio.getEsteticistasHabilitadas().stream().anyMatch(e -> e.getId().equals(esteticista.getId()));
-    if(!habilitada) {
-        throw new TurnoException("La esteticista no está habilitada para este servicio.");
-        }
     }
     
     public Turno modificarTurno(long id, LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio,
@@ -161,6 +144,7 @@ public class SistemaAgenda {
         }
         LocalTime horaFin = calcularHoraFin(servicio, hora, duracion);
         validarDisponibilidad(esteticista, fecha, hora, horaFin, turno.getId());
+        validarSinBloqueo(esteticista, fecha, hora, horaFin);
         if(turno.getCliente() != null) {
             validarDisponibilidadCliente(turno.getCliente(), fecha, hora, horaFin, turno.getId());
         }
@@ -223,5 +207,110 @@ public class SistemaAgenda {
             .toList();
 
         turnoRepository.deleteAll(aBorrar);
+    }
+
+    public BloqueoHorario crearBloqueo(Long idEsteticista, LocalDate fecha, LocalTime horaInicio, LocalTime horaFin,
+        String motivo, String nombreUsuarioLogueado) throws TurnoException {
+        Usuario logueado = usuarioLogueado(nombreUsuarioLogueado);
+        Long idDestino = idEsteticista;
+        if(logueado.getRol() == TipoUsuario.ESTETICISTA) {
+            if(idEsteticista != null && !idEsteticista.equals(logueado.getId())) {
+                throw new TurnoException("Solo podés bloquear tu propia agenda.");
+            }
+            idDestino = logueado.getId();
+        }
+        if(idDestino == null) {
+            throw new TurnoException("La esteticista es obligatoria.");
+        }
+        if(fecha == null || horaInicio == null || horaFin == null) {
+            throw new TurnoException("La fecha, la hora de inicio y la hora de fin son obligatorias.");
+        }
+        if(!horaFin.isAfter(horaInicio)) {
+            throw new TurnoException("La hora de fin tiene que ser posterior a la de inicio.");
+        }
+        if(LocalDateTime.of(fecha, horaFin).isBefore(LocalDateTime.now())) {
+            throw new TurnoException("No se puede bloquear un horario en el pasado.");
+        }
+        Usuario esteticista = usuarioRepository.findById(idDestino)
+            .orElseThrow(() -> new TurnoException("Esteticista no encontrada"));
+        if(turnoRepository.contarSolapamientos(esteticista.getId(), fecha, horaInicio, horaFin,
+            Estado.CANCELADO, SIN_TURNO) > 0) {
+            throw new TurnoException("Hay turnos agendados en ese horario. Reprogramalos o cancelalos antes de bloquearlo.");
+        }
+        if(bloqueoHorarioRepository.contarSolapamientos(esteticista.getId(), fecha, horaInicio, horaFin) > 0) {
+            throw new TurnoException("Ya hay un horario bloqueado que se superpone con ese.");
+        }
+        String motivoLimpio = motivo == null || motivo.isBlank() ? null : motivo.trim();
+        if(motivoLimpio != null && motivoLimpio.length() > MAXIMO_MOTIVO) {
+        throw new TurnoException("El motivo no puede superar los " + MAXIMO_MOTIVO + " caracteres.");
+        }
+        return bloqueoHorarioRepository.save(new BloqueoHorario(esteticista, fecha, horaInicio, horaFin, motivoLimpio));
+    }
+
+    public List<BloqueoHorario> listarBloqueos(LocalDate desde, LocalDate hasta, Long idEsteticista,
+                                String nombreUsuarioLogueado) throws TurnoException {
+        if(desde == null || hasta == null) {
+            throw new TurnoException("Las fechas desde y hasta son obligatorias.");
+        }
+        if(desde.isAfter(hasta)) {
+            throw new TurnoException("La fecha desde no puede ser posterior a la fecha hasta.");
+        }
+        Usuario logueado = usuarioLogueado(nombreUsuarioLogueado);
+        //la esteticista solo ve sus propios bloqueos
+        Long idFiltro = logueado.getRol() == TipoUsuario.ESTETICISTA ? logueado.getId() : idEsteticista;
+        if(idFiltro == null) {
+            return bloqueoHorarioRepository.findByFechaBetweenOrderByFechaAscHoraInicioAsc(desde, hasta);
+        }
+        return bloqueoHorarioRepository.findByEsteticistaIdAndFechaBetweenOrderByFechaAscHoraInicioAsc(idFiltro, desde, hasta);
+    }
+
+    public void eliminarBloqueo(long id, String nombreUsuarioLogueado) throws TurnoException {
+        Usuario logueado = usuarioLogueado(nombreUsuarioLogueado);
+        BloqueoHorario bloqueo = bloqueoHorarioRepository.findById(id)
+            .orElseThrow(() -> new TurnoException("Bloqueo no encontrado"));
+        if(logueado.getRol() == TipoUsuario.ESTETICISTA && !bloqueo.getEsteticista().getId().equals(logueado.getId())) {
+            throw new TurnoException("Solo podés eliminar los bloqueos de tu propia agenda.");
+        }
+        bloqueoHorarioRepository.delete(bloqueo);
+    }
+
+    private Usuario usuarioLogueado(String nombreUsuario) throws TurnoException {
+        Usuario logueado = usuarioRepository.findByNombreUsuarioIgnoreCase(nombreUsuario);
+        if(logueado == null) {
+            throw new TurnoException("Usuario no encontrado");
+        }
+        return logueado;
+    }
+
+
+    // MÉTODOS DE VALIDACIONES
+
+     private void validarDisponibilidad(Usuario esteticista, LocalDate fecha, LocalTime hora, LocalTime horaFin, long idTurnoExcluido) throws TurnoException {
+        long solapados = turnoRepository.contarSolapamientos(esteticista.getId(), fecha, hora, horaFin,
+            Estado.CANCELADO, idTurnoExcluido);
+        if(solapados > 0) {
+            throw new TurnoException("La esteticista ya tiene un turno en ese horario.");
+        }
+    }
+
+    private void validarSinBloqueo(Usuario esteticista, LocalDate fecha, LocalTime hora, LocalTime horaFin) throws TurnoException {
+        if(bloqueoHorarioRepository.contarSolapamientos(esteticista.getId(), fecha, hora, horaFin) > 0) {
+            throw new TurnoException("La esteticista tiene ese horario bloqueado.");
+        }
+    }
+
+    private void validarDisponibilidadCliente(Cliente cliente, LocalDate fecha, LocalTime hora, LocalTime horaFin, long idTurnoExcluido) throws TurnoException {
+        long solapados = turnoRepository.contarSolapamientosDeCliente(cliente.getId(), fecha, hora, horaFin,
+            Estado.CANCELADO, idTurnoExcluido);
+        if(solapados > 0) {
+            throw new TurnoException("La clienta ya tiene un turno en ese horario.");
+        }
+    }
+
+    private void validarEsteticistaHabilitada(Servicio servicio, Usuario esteticista) throws TurnoException {
+    boolean habilitada = servicio.getEsteticistasHabilitadas().stream().anyMatch(e -> e.getId().equals(esteticista.getId()));
+    if(!habilitada) {
+        throw new TurnoException("La esteticista no está habilitada para este servicio.");
+        }
     }
 }

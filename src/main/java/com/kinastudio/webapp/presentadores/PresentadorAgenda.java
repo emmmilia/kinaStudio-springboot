@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,10 +15,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.kinastudio.webapp.dominio.BloqueoHorario;
 import com.kinastudio.webapp.dominio.Fachada;
 import com.kinastudio.webapp.dominio.Turno;
 import com.kinastudio.webapp.dominio.excepciones.ClienteException;
 import com.kinastudio.webapp.dominio.excepciones.TurnoException;
+import com.kinastudio.webapp.dtos.BloqueoHorarioDto;
 import com.kinastudio.webapp.dtos.TurnoDto;
 
 @RestController
@@ -57,5 +60,26 @@ public class PresentadorAgenda {
     public Commands cancelarTurno(@PathVariable long id, @RequestParam(defaultValue = "false") boolean devolverSenia) throws TurnoException {
         Turno turno = fachada.cancelarTurno(id, devolverSenia);
         return Commands.create(new Command("cancelarTurno", new TurnoDto(turno)));
+    }
+
+    @PostMapping("/bloqueos/crear")
+    public Commands crearBloqueo(Authentication auth, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime horaInicio, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime horaFin,
+        @RequestParam(required = false) Long idEsteticista, @RequestParam(required = false) String motivo) throws TurnoException {
+        BloqueoHorario nuevo = fachada.crearBloqueo(idEsteticista, fecha, horaInicio, horaFin, motivo, auth.getName());
+        return Commands.create(new Command("nuevoBloqueo", new BloqueoHorarioDto(nuevo)));
+    }
+
+    @GetMapping("/bloqueos")
+    public Commands listarBloqueos(Authentication auth, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+        @RequestParam(required = false) Long idEsteticista) throws TurnoException {
+        List<BloqueoHorarioDto> bloqueos = fachada.listarBloqueos(desde, hasta, idEsteticista, auth.getName()).stream().map(BloqueoHorarioDto::new).toList();
+        return Commands.create(new Command("listarBloqueos", bloqueos));
+    }
+
+    @DeleteMapping("/bloqueos/{id}")
+    public Commands eliminarBloqueo(Authentication auth, @PathVariable long id) throws TurnoException {
+        fachada.eliminarBloqueo(id, auth.getName());
+        return Commands.create(new Command("eliminarBloqueo", id));
     }
 }
