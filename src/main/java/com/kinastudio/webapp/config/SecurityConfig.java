@@ -39,6 +39,7 @@ public class SecurityConfig {
                 .requestMatchers("/acceso/registroEsteticista").hasRole("ADMINISTRADOR")
                 .requestMatchers("/clientes", "/clientes/**").hasRole("ADMINISTRADOR")
                 .requestMatchers("/studio", "/studio/**").hasRole("ADMINISTRADOR")
+                .requestMatchers("/agenda/bloqueos", "/agenda/bloqueos/**").authenticated()
                 .requestMatchers("/agenda/turnos/crear").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.POST, "/agenda/**").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.PUT, "/agenda/**").hasRole("ADMINISTRADOR")

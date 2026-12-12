@@ -140,4 +140,16 @@ public class Fachada {
     public Pago modificarPago(Long id, MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago tipo) throws PagoException {
        return sistemaPago.modificarPago(id, metodoPago, monto, fechaPago, tipo);
     }
+
+    public BloqueoHorario crearBloqueo(Long idEsteticista, LocalDate fecha, LocalTime horaInicio, LocalTime horaFin, String motivo, String nombreUsuarioLogueado) throws TurnoException {
+        return sistemaAgenda.crearBloqueo(idEsteticista, fecha, horaInicio, horaFin, motivo, nombreUsuarioLogueado);
+    }
+
+    public List<BloqueoHorario> listarBloqueos(LocalDate desde, LocalDate hasta, Long idEsteticista, String nombreUsuarioLogueado) throws TurnoException {
+        return sistemaAgenda.listarBloqueos(desde, hasta, idEsteticista, nombreUsuarioLogueado);
+    }
+
+    public void eliminarBloqueo(long id, String nombreUsuarioLogueado) throws TurnoException {
+        sistemaAgenda.eliminarBloqueo(id, nombreUsuarioLogueado);
+    }
 }

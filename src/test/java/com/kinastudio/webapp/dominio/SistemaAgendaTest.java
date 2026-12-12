@@ -21,6 +21,7 @@ import com.kinastudio.webapp.dominio.repositorios.PagoRepository;
 import com.kinastudio.webapp.dominio.repositorios.ServicioRepository;
 import com.kinastudio.webapp.dominio.repositorios.TurnoRepository;
 import com.kinastudio.webapp.dominio.repositorios.UsuarioRepository;
+import com.kinastudio.webapp.dominio.repositorios.BloqueoHorarioRepository;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -40,8 +41,13 @@ class SistemaAgendaTest {
     private static final LocalTime DIEZ = LocalTime.of(10, 0);
     private static final long ID_INEXISTENTE = 999999L;
     private static final String TELEFONO = "099123456";
+    private static final LocalTime CATORCE = LocalTime.of(14, 0);
+    private static final LocalTime DIECISEIS = LocalTime.of(16, 0);
     // Así queda guardado después de Telefonos.normalizar
     private static final String TELEFONO_NORMALIZADO = "59899123456";
+
+    @Autowired
+    private BloqueoHorarioRepository bloqueoRepository;
 
     @Autowired
     private SistemaAgenda sistema;
@@ -108,6 +114,10 @@ class SistemaAgendaTest {
         turno.getPagos().add(new Pago(MetodoPago.TRANSFERENCIA, SENIA, LocalDateTime.now(), TipoPago.SENA));
         turno.setEstado(Estado.CONFIRMADO);
         turnoRepository.save(turno);
+    }
+
+    private BloqueoHorario bloquearComoAna(LocalTime desde, LocalTime hasta) throws Exception {
+        return sistema.crearBloqueo(null, EN_UNA_SEMANA, desde, hasta, null, ana.getNombreUsuario());
     }
 
     // Guarda lo pendiente y vacía la memoria de JPA, así lo próximo se lee de la base
@@ -817,5 +827,357 @@ class SistemaAgendaTest {
 
         Turno cancelado = fachada.cancelarTurno(t.getId(), false);
         assertEquals(Estado.CANCELADO, cancelado.getEstado());
+    }
+
+    @Test
+    void laEsteticistaBloqueaSuPropiaAgenda() throws Exception {
+        BloqueoHorario creado = sistema.crearBloqueo(null, EN_UNA_SEMANA, CATORCE, DIECISEIS, "  Trámite ", ana.getNombreUsuario());
+        sincronizar();
+
+        BloqueoHorario b = bloqueoRepository.findById(creado.getId()).orElseThrow();
+        assertEquals(ana.getId(), b.getEsteticista().getId());
+        assertEquals(EN_UNA_SEMANA, b.getFecha());
+        assertEquals(CATORCE, b.getHoraInicio());
+        assertEquals(DIECISEIS, b.getHoraFin());
+        assertEquals("Trámite", b.getMotivo());
+    }
+
+    @Test
+    void laEsteticistaNoPuedeBloquearLaAgendaDeOtra() {
+        TurnoException ex = assertThrows(TurnoException.class,
+                () -> sistema.crearBloqueo(bea.getId(), EN_UNA_SEMANA, CATORCE, DIECISEIS, null, ana.getNombreUsuario()));
+        assertEquals("Solo podés bloquear tu propia agenda.", ex.getMessage());
+        assertEquals(0, bloqueoRepository.count());
+    }
+
+    @Test
+    void laAdminBloqueaLaAgendaDeUnaEsteticista() throws Exception {
+        BloqueoHorario b = sistema.crearBloqueo(bea.getId(), EN_UNA_SEMANA, CATORCE, DIECISEIS, "Licencia", admin.getNombreUsuario());
+
+        assertEquals(bea.getId(), b.getEsteticista().getId());
+    }
+
+    @Test
+    void laAdminTieneQueElegirEsteticista() {
+        TurnoException ex = assertThrows(TurnoException.class,
+                () -> sistema.crearBloqueo(null, EN_UNA_SEMANA, CATORCE, DIECISEIS, null, admin.getNombreUsuario()));
+        assertEquals("La esteticista es obligatoria.", ex.getMessage());
+    }
+
+    @Test
+    void noBloqueaConEsteticistaInexistente() {
+        assertThrows(TurnoException.class,
+                () -> sistema.crearBloqueo(ID_INEXISTENTE, EN_UNA_SEMANA, CATORCE, DIECISEIS, null, admin.getNombreUsuario()));
+    }
+
+    @Test
+    void noBloqueaSinFechaNiHoras() {
+        String ana = this.ana.getNombreUsuario();
+        assertThrows(TurnoException.class, () -> sistema.crearBloqueo(null, null, CATORCE, DIECISEIS, null, ana));
+        assertThrows(TurnoException.class, () -> sistema.crearBloqueo(null, EN_UNA_SEMANA, null, DIECISEIS, null, ana));
+        assertThrows(TurnoException.class, () -> sistema.crearBloqueo(null, EN_UNA_SEMANA, CATORCE, null, null, ana));
+    }
+
+    @Test
+    void elFinTieneQueSerPosteriorAlInicio() {
+        String ana = this.ana.getNombreUsuario();
+        TurnoException ex = assertThrows(TurnoException.class,
+                () -> sistema.crearBloqueo(null, EN_UNA_SEMANA, DIECISEIS, CATORCE, null, ana));
+        assertEquals("La hora de fin tiene que ser posterior a la de inicio.", ex.getMessage());
+        assertThrows(TurnoException.class, () -> sistema.crearBloqueo(null, EN_UNA_SEMANA, CATORCE, CATORCE, null, ana));
+    }
+
+    @Test
+    void noSePuedeBloquearElPasado() {
+        TurnoException ex = assertThrows(TurnoException.class, () -> sistema.crearBloqueo(null,
+                LocalDate.now().minusDays(1), CATORCE, DIECISEIS, null, ana.getNombreUsuario()));
+        assertEquals("No se puede bloquear un horario en el pasado.", ex.getMessage());
+    }
+
+    @Test
+    void elMotivoNoPuedeSuperarLos100Caracteres() {
+        assertThrows(TurnoException.class, () -> sistema.crearBloqueo(null, EN_UNA_SEMANA, CATORCE, DIECISEIS,
+                "x".repeat(101), ana.getNombreUsuario()));
+    }
+
+    // ---- Bloquear contra turnos y otros bloqueos
+
+    @Test
+    void noSePuedeBloquearSiHayTurnosEnEseHorario() throws Exception {
+        agendarLucia(EN_UNA_SEMANA, DIEZ); // 10:00 a 11:00
+
+        TurnoException ex = assertThrows(TurnoException.class, () -> sistema.crearBloqueo(null, EN_UNA_SEMANA,
+                LocalTime.of(10, 30), LocalTime.of(12, 0), null, ana.getNombreUsuario()));
+        assertEquals("Hay turnos agendados en ese horario. Reprogramalos o cancelalos antes de bloquearlo.", ex.getMessage());
+        assertEquals(0, bloqueoRepository.count());
+    }
+
+    @Test
+    void sePuedeBloquearJustoCuandoTerminaUnTurno() throws Exception {
+        agendarLucia(EN_UNA_SEMANA, DIEZ);
+
+        BloqueoHorario b = bloquearComoAna(LocalTime.of(11, 0), LocalTime.of(12, 0));
+
+        assertEquals(LocalTime.of(11, 0), b.getHoraInicio());
+    }
+
+    @Test
+    void unTurnoCanceladoNoImpideBloquear() throws Exception {
+        Turno t = agendarLucia(EN_UNA_SEMANA, DIEZ);
+        t.setEstado(Estado.CANCELADO);
+        turnoRepository.save(t);
+        sincronizar();
+
+        BloqueoHorario b = bloquearComoAna(DIEZ, LocalTime.of(11, 0));
+
+        assertTrue(b.getId() > 0);
+    }
+
+    @Test
+    void elTurnoDeOtraEsteticistaNoImpideBloquear() throws Exception {
+        Servicio pedicura = crearServicio("Pedicura", List.of(bea), TIEMPO, PRECIO);
+        sistema.crearTurno(EN_UNA_SEMANA, DIEZ, bea.getId(), pedicura.getId(),
+                "Sofía Gómez", "sofia@kina.test", "099654321", null);
+
+        BloqueoHorario b = bloquearComoAna(DIEZ, LocalTime.of(11, 0));
+
+        assertEquals(ana.getId(), b.getEsteticista().getId());
+    }
+
+    @Test
+    void noSePuedeBloquearSobreOtroBloqueo() throws Exception {
+        bloquearComoAna(CATORCE, DIECISEIS);
+        sincronizar();
+
+        TurnoException ex = assertThrows(TurnoException.class,
+                () -> bloquearComoAna(LocalTime.of(15, 0), LocalTime.of(17, 0)));
+        assertEquals("Ya hay un horario bloqueado que se superpone con ese.", ex.getMessage());
+    }
+
+    @Test
+    void sePuedeBloquearJustoCuandoTerminaOtroBloqueo() throws Exception {
+        bloquearComoAna(CATORCE, DIECISEIS);
+        sincronizar();
+
+        BloqueoHorario b = bloquearComoAna(DIECISEIS, LocalTime.of(17, 0));
+
+        assertEquals(DIECISEIS, b.getHoraInicio());
+    }
+
+    @Test
+    void otraEsteticistaPuedeBloquearElMismoHorario() throws Exception {
+        bloquearComoAna(CATORCE, DIECISEIS);
+        sincronizar();
+
+        BloqueoHorario b = sistema.crearBloqueo(null, EN_UNA_SEMANA, CATORCE, DIECISEIS, null, bea.getNombreUsuario());
+
+        assertEquals(bea.getId(), b.getEsteticista().getId());
+    }
+
+    @Test
+    void elMismoHorarioEnOtroDiaSePuedeBloquear() throws Exception {
+        bloquearComoAna(CATORCE, DIECISEIS);
+        sincronizar();
+
+        BloqueoHorario b = sistema.crearBloqueo(null, EN_UNA_SEMANA.plusDays(1), CATORCE, DIECISEIS, null, ana.getNombreUsuario());
+
+        assertEquals(EN_UNA_SEMANA.plusDays(1), b.getFecha());
+    }
+
+    // ---- Los bloqueos impiden agendar y mover turnos
+
+    @Test
+    void noAgendaUnTurnoDentroDeUnBloqueo() throws Exception {
+        bloquearComoAna(CATORCE, DIECISEIS);
+        sincronizar();
+
+        TurnoException ex = assertThrows(TurnoException.class, () -> agendarLucia(EN_UNA_SEMANA, LocalTime.of(14, 30)));
+        assertEquals("La esteticista tiene ese horario bloqueado.", ex.getMessage());
+    }
+
+    @Test
+    void noAgendaUnTurnoQueEmpiezaAntesYTerminaDentroDelBloqueo() throws Exception {
+        bloquearComoAna(CATORCE, DIECISEIS);
+        sincronizar();
+
+        assertThrows(TurnoException.class, () -> agendarLucia(EN_UNA_SEMANA, LocalTime.of(13, 30)));
+    }
+
+    @Test
+    void elTurnoRechazadoPorBloqueoNoDejaClientaCreada() throws Exception {
+        bloquearComoAna(CATORCE, DIECISEIS);
+        sincronizar();
+
+        assertThrows(TurnoException.class, () -> sistema.crearTurno(EN_UNA_SEMANA, CATORCE, ana.getId(), manicura.getId(),
+                "Sofía Gómez", "sofia@kina.test", "099654321", null));
+        sincronizar();
+
+        assertEquals(0, clienteRepository.count());
+    }
+
+    @Test
+    void sePuedeAgendarJustoAntesYJustoDespuesDelBloqueo() throws Exception {
+        bloquearComoAna(CATORCE, DIECISEIS);
+        sincronizar();
+
+        Turno antes = agendarLucia(EN_UNA_SEMANA, LocalTime.of(13, 0)); // 13:00 a 14:00
+        Turno despues = agendarLucia(EN_UNA_SEMANA, DIECISEIS);
+
+        assertEquals(LocalTime.of(14, 0), antes.getHoraFin());
+        assertEquals(DIECISEIS, despues.getHora());
+    }
+
+    @Test
+    void elBloqueoDeUnaEsteticistaNoImpideTurnosDeOtra() throws Exception {
+        Servicio pedicura = crearServicio("Pedicura", List.of(bea), TIEMPO, PRECIO);
+        bloquearComoAna(CATORCE, DIECISEIS);
+        sincronizar();
+
+        Turno t = sistema.crearTurno(EN_UNA_SEMANA, LocalTime.of(14, 30), bea.getId(), pedicura.getId(),
+                "Sofía Gómez", "sofia@kina.test", "099654321", null);
+
+        assertEquals(bea.getId(), t.getEsteticista().getId());
+    }
+
+    @Test
+    void noMueveUnTurnoHaciaUnBloqueo() throws Exception {
+        Turno t = agendarLucia(EN_UNA_SEMANA, DIEZ);
+        bloquearComoAna(CATORCE, DIECISEIS);
+        sincronizar();
+
+        TurnoException ex = assertThrows(TurnoException.class, () -> sistema.modificarTurno(t.getId(),
+                EN_UNA_SEMANA, LocalTime.of(15, 0), ana.getId(), manicura.getId(), null));
+        assertEquals("La esteticista tiene ese horario bloqueado.", ex.getMessage());
+    }
+
+    @Test
+    void unTurnoQueNoTocaElBloqueoSePuedeSeguirModificando() throws Exception {
+        Turno t = agendarLucia(EN_UNA_SEMANA, DIEZ);
+        bloquearComoAna(CATORCE, DIECISEIS);
+        sincronizar();
+
+        Turno modificado = sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, LocalTime.of(11, 0),
+                ana.getId(), manicura.getId(), null);
+
+        assertEquals(LocalTime.of(11, 0), modificado.getHora());
+    }
+
+    // ---- Listar
+
+    // Un bloqueo de ana y uno de bea el mismo día
+    private void bloquearUnoDeCadaUna() throws Exception {
+        bloquearComoAna(CATORCE, DIECISEIS);
+        sistema.crearBloqueo(null, EN_UNA_SEMANA, CATORCE, DIECISEIS, null, bea.getNombreUsuario());
+        sincronizar();
+    }
+
+    @Test
+    void laAdminVeTodosLosBloqueosDelRango() throws Exception {
+        bloquearUnoDeCadaUna();
+
+        List<BloqueoHorario> lista = sistema.listarBloqueos(EN_UNA_SEMANA, EN_UNA_SEMANA, null, admin.getNombreUsuario());
+
+        assertEquals(2, lista.size());
+    }
+
+    @Test
+    void laAdminPuedeFiltrarLosBloqueosPorEsteticista() throws Exception {
+        bloquearUnoDeCadaUna();
+
+        List<BloqueoHorario> lista = sistema.listarBloqueos(EN_UNA_SEMANA, EN_UNA_SEMANA, bea.getId(), admin.getNombreUsuario());
+
+        assertEquals(1, lista.size());
+        assertEquals(bea.getId(), lista.get(0).getEsteticista().getId());
+    }
+
+    @Test
+    void laEsteticistaSoloVeSusBloqueosAunquePidaLosDeOtra() throws Exception {
+        bloquearUnoDeCadaUna();
+
+        List<BloqueoHorario> lista = sistema.listarBloqueos(EN_UNA_SEMANA, EN_UNA_SEMANA, bea.getId(), ana.getNombreUsuario());
+
+        assertEquals(1, lista.size());
+        assertEquals(ana.getId(), lista.get(0).getEsteticista().getId());
+    }
+
+    @Test
+    void noIncluyeBloqueosFueraDelRangoYLosOrdenaPorHora() throws Exception {
+        bloquearComoAna(LocalTime.of(18, 0), LocalTime.of(19, 0));
+        bloquearComoAna(LocalTime.of(9, 0), LocalTime.of(10, 0));
+        sistema.crearBloqueo(null, EN_UNA_SEMANA.plusDays(3), CATORCE, DIECISEIS, null, ana.getNombreUsuario());
+        sincronizar();
+
+        List<BloqueoHorario> lista = sistema.listarBloqueos(EN_UNA_SEMANA, EN_UNA_SEMANA, null, admin.getNombreUsuario());
+
+        assertEquals(2, lista.size());
+        assertEquals(LocalTime.of(9, 0), lista.get(0).getHoraInicio());
+        assertEquals(LocalTime.of(18, 0), lista.get(1).getHoraInicio());
+    }
+
+    @Test
+    void noListaBloqueosSinFechasOConDesdePosteriorAHasta() {
+        String adm = admin.getNombreUsuario();
+        assertThrows(TurnoException.class, () -> sistema.listarBloqueos(null, EN_UNA_SEMANA, null, adm));
+        assertThrows(TurnoException.class, () -> sistema.listarBloqueos(EN_UNA_SEMANA, EN_UNA_SEMANA.minusDays(1), null, adm));
+    }
+
+    // ---- Eliminar
+
+    @Test
+    void laEsteticistaEliminaSuBloqueoYElHorarioQuedaLibre() throws Exception {
+        BloqueoHorario b = bloquearComoAna(CATORCE, DIECISEIS);
+        sincronizar();
+
+        sistema.eliminarBloqueo(b.getId(), ana.getNombreUsuario());
+        sincronizar();
+
+        assertFalse(bloqueoRepository.existsById(b.getId()));
+        assertEquals(CATORCE, agendarLucia(EN_UNA_SEMANA, CATORCE).getHora());
+    }
+
+    @Test
+    void laEsteticistaNoEliminaElBloqueoDeOtra() throws Exception {
+        BloqueoHorario deBea = sistema.crearBloqueo(null, EN_UNA_SEMANA, CATORCE, DIECISEIS, null, bea.getNombreUsuario());
+        sincronizar();
+
+        TurnoException ex = assertThrows(TurnoException.class,
+                () -> sistema.eliminarBloqueo(deBea.getId(), ana.getNombreUsuario()));
+        assertEquals("Solo podés eliminar los bloqueos de tu propia agenda.", ex.getMessage());
+        assertTrue(bloqueoRepository.existsById(deBea.getId()));
+    }
+
+    @Test
+    void laAdminEliminaElBloqueoDeCualquiera() throws Exception {
+        BloqueoHorario b = bloquearComoAna(CATORCE, DIECISEIS);
+        sincronizar();
+
+        sistema.eliminarBloqueo(b.getId(), admin.getNombreUsuario());
+        sincronizar();
+
+        assertFalse(bloqueoRepository.existsById(b.getId()));
+    }
+
+    @Test
+    void noEliminaUnBloqueoInexistente() {
+        TurnoException ex = assertThrows(TurnoException.class,
+                () -> sistema.eliminarBloqueo(ID_INEXISTENTE, admin.getNombreUsuario()));
+        assertEquals("Bloqueo no encontrado", ex.getMessage());
+    }
+
+    @Test
+    void noBloqueaNiListaNiEliminaConUsuarioInexistente() {
+        assertThrows(TurnoException.class, () -> sistema.crearBloqueo(null, EN_UNA_SEMANA, CATORCE, DIECISEIS, null, "nadie"));
+        assertThrows(TurnoException.class, () -> sistema.listarBloqueos(EN_UNA_SEMANA, EN_UNA_SEMANA, null, "nadie"));
+        assertThrows(TurnoException.class, () -> sistema.eliminarBloqueo(1L, "nadie"));
+    }
+
+    @Test
+    void laFachadaCreaListaYEliminaBloqueos() throws Exception {
+        BloqueoHorario b = fachada.crearBloqueo(null, EN_UNA_SEMANA, CATORCE, DIECISEIS, "Feriado", ana.getNombreUsuario());
+
+        assertEquals(1, fachada.listarBloqueos(EN_UNA_SEMANA, EN_UNA_SEMANA, null, admin.getNombreUsuario()).size());
+
+        fachada.eliminarBloqueo(b.getId(), ana.getNombreUsuario());
+        assertTrue(fachada.listarBloqueos(EN_UNA_SEMANA, EN_UNA_SEMANA, null, admin.getNombreUsuario()).isEmpty());
     }
 }
