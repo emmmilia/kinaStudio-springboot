@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.kinastudio.webapp.dominio.BloqueoHorario;
+import com.kinastudio.webapp.dominio.DestinoSenia;
 import com.kinastudio.webapp.dominio.Fachada;
 import com.kinastudio.webapp.dominio.Turno;
 import com.kinastudio.webapp.dominio.excepciones.ClienteException;
@@ -60,6 +61,12 @@ public class PresentadorAgenda {
     public Commands cancelarTurno(@PathVariable long id, @RequestParam(defaultValue = "false") boolean devolverSenia) throws TurnoException {
         Turno turno = fachada.cancelarTurno(id, devolverSenia);
         return Commands.create(new Command("cancelarTurno", new TurnoDto(turno)));
+    }
+
+    @PutMapping("/turnos/{id}/noasistio")
+    public Commands marcarNoAsistio(@PathVariable long id, @RequestParam(required = false) DestinoSenia destinoSenia) throws TurnoException {
+        Turno turno = fachada.marcarNoAsistio(id, destinoSenia);
+        return Commands.create(new Command("noAsistio", new TurnoDto(turno)));
     }
 
     @PostMapping("/bloqueos/crear")

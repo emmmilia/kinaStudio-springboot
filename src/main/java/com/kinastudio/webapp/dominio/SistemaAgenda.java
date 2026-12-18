@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SistemaAgenda {
 
-    private static final int PLAZO_VENCIMIENTO_HORAS = 48;
+    private static final int PLAZO_VENCIMIENTO_HORAS = 24;
     private static final int PLAZO_CANCELACION_HORAS = 24;
     // Por ahora un turno tiene que terminar a esta hora como máximo (pendiente de definir con Camila)
     private static final LocalTime HORA_LIMITE = LocalTime.of(23, 0);
@@ -81,11 +81,14 @@ public class SistemaAgenda {
         } else {
             cliente = sistemaStudio.crearCliente(nombreCliente, mailCliente, telefono, null);
         }
-        LocalDateTime fechaVencimientoSenia = LocalDateTime.now().plusHours(PLAZO_VENCIMIENTO_HORAS);
+        LocalDateTime inicioTurno = LocalDateTime.of(fecha, hora);
+        LocalDateTime vencePorPlazo = LocalDateTime.now().plusHours(PLAZO_VENCIMIENTO_HORAS);
+        LocalDateTime fechaVencimientoSenia = vencePorPlazo.isBefore(inicioTurno) ? vencePorPlazo : inicioTurno;
         Turno nuevo = new Turno(fecha, hora, esteticista, servicio, servicio.getPrecioBase(), cliente,
             cliente.getNombreCompleto(), cliente.getEmail(), cliente.getTelefono(), fechaVencimientoSenia, horaFin);
         return turnoRepository.save(nuevo);
     }
+
     private LocalTime calcularHoraFin(Servicio servicio, LocalTime hora, Integer duracionMin) throws TurnoException {
         int duracion = duracionMin != null ? duracionMin : servicio.getTiempoEstimado();
         if(duracion <= 0) {
@@ -118,7 +121,7 @@ public class SistemaAgenda {
         }
         return turnoRepository.findByEsteticistaIdAndFechaBetweenOrderByFechaAscHoraAsc(idEsteticista, desde, hasta);
     }
-    
+
     public Turno modificarTurno(long id, LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio,
         Integer duracionMin) throws TurnoException {
         Turno turno = turnoRepository.findById(id).orElseThrow(() -> new TurnoException("Turno no encontrado"));
@@ -197,16 +200,71 @@ public class SistemaAgenda {
         return turnoRepository.save(turno);
     }
 
-    @Scheduled(cron = "0 0 * * * *")
+    @Scheduled(cron = "0 */15 * * * *")
     @Transactional
     public void borrarTurnosSinConfirmarVencidos() {
+        LocalDateTime ahora = LocalDateTime.now();
+        List<Turno> yaEmpezados = turnoRepository
+        .findByEstadoAndFechaLessThanEqual(Estado.SIN_CONFIRMAR, ahora.toLocalDate()).stream()
+        .filter(t -> t.empezo(ahora) && t.getPagos().isEmpty())
+        .toList();
+        yaEmpezados.forEach(t -> {
+        t.setEstado(Estado.CANCELADO);
+        t.setDestinoSenia(DestinoSenia.SIN_SENIA);
+        });
+        turnoRepository.saveAll(yaEmpezados);
         List<Turno> vencidos = turnoRepository
-            .findByEstadoAndFechaVencimientoSeniaBefore(Estado.SIN_CONFIRMAR, LocalDateTime.now());
+            .findByEstadoAndFechaVencimientoSeniaBefore(Estado.SIN_CONFIRMAR, ahora);
         List<Turno> aBorrar = vencidos.stream()
             .filter(t -> t.getPagos().isEmpty())
             .toList();
 
         turnoRepository.deleteAll(aBorrar);
+    }
+
+    // Marca como realizados los turnos confirmados que ya empezaron y están pagados por completo
+    // (el saldo se puede registrar antes de la hora del turno).
+    @Scheduled(cron = "0 0 * * * *")
+    @Transactional
+    public void marcarTurnosRealizados() {
+        LocalDateTime ahora = LocalDateTime.now();
+        List<Turno> candidatos = turnoRepository.findByEstadoAndFechaLessThanEqual(Estado.CONFIRMADO, ahora.toLocalDate());
+        List<Turno> cambiados = candidatos.stream()
+            .filter(t -> t.pasarARealizadoSiCorresponde(ahora))
+            .toList();
+        turnoRepository.saveAll(cambiados);
+    }
+
+    // La admin marca que la clienta no vino. La seña queda retenida salvo que elija otra cosa.
+    @Transactional
+    public Turno marcarNoAsistio(long id, DestinoSenia destinoSenia) throws TurnoException {
+        Turno turno = turnoRepository.findById(id)
+            .orElseThrow(() -> new TurnoException("Turno no encontrado"));
+        LocalDateTime ahora = LocalDateTime.now();
+        if(turno.getEstado() != Estado.CONFIRMADO) {
+            throw new TurnoException("Solo se puede marcar como no asistió un turno confirmado.");
+        }
+        if(!turno.empezo(ahora)) {
+            throw new TurnoException("Todavía no se puede marcar como no asistió: el turno no empezó.");
+        }
+        if(turno.totalPagado().compareTo(turno.getPrecioFinal()) >= 0) {
+            throw new TurnoException("El turno ya está pagado por completo, no se puede marcar como no asistió.");
+        }
+        DestinoSenia destino = destinoSenia == null ? DestinoSenia.RETENIDA : destinoSenia;
+        if(destino != DestinoSenia.RETENIDA && destino != DestinoSenia.DEVUELTA && destino != DestinoSenia.SALDO_A_FAVOR) {
+            throw new TurnoException("Destino de la seña inválido: puede quedar retenida, devuelta o pasar a saldo a favor.");
+        }
+        if(destino == DestinoSenia.SALDO_A_FAVOR) {
+            Cliente cliente = turno.getCliente();
+            if(cliente == null) {
+                throw new TurnoException("El turno no tiene una clienta asociada para acreditarle el saldo a favor.");
+            }
+            cliente.setSaldoAFavor(cliente.getSaldoAFavor().add(turno.totalPagado(TipoPago.SENA)));
+            clienteRepository.save(cliente);
+        }
+        turno.setDestinoSenia(destino);
+        turno.setEstado(Estado.NO_ASISTIO);
+        return turnoRepository.save(turno);
     }
 
     public BloqueoHorario crearBloqueo(Long idEsteticista, LocalDate fecha, LocalTime horaInicio, LocalTime horaFin,
@@ -283,7 +341,7 @@ public class SistemaAgenda {
     }
 
 
-    // MÉTODOS DE VALIDACIONES
+// MÉTODOS DE VALIDACIONES
 
      private void validarDisponibilidad(Usuario esteticista, LocalDate fecha, LocalTime hora, LocalTime horaFin, long idTurnoExcluido) throws TurnoException {
         long solapados = turnoRepository.contarSolapamientos(esteticista.getId(), fecha, hora, horaFin,

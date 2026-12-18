@@ -7,6 +7,8 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.kinastudio.webapp.dominio.excepciones.PagoException;
+
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -206,5 +208,85 @@ public class Turno {
 
     public void setHoraFin(LocalTime horaFin) {
         this.horaFin = horaFin;
+    }
+
+    //ESTADOS Y PAGOS:
+    //Reglas (las usan SistemaPago y SistemaAgenda):
+    //SIN_CONFIRMAR -> CONFIRMADO: automático al registrar una seña de al menos el 50% del precio final.
+    //CONFIRMADO -> REALIZADO: automático cuando lo pagado cubre el precio final y el turno ya empezó.
+    //CONFIRMADO -> NO_ASISTIO y SIN_CONFIRMAR/CONFIRMADO -> CANCELADO los decide la admin (SistemaAgenda).
+
+    public BigDecimal totalPagado(TipoPago tipo) {
+        return pagos.stream()
+            .filter(p -> p.getTipo() == tipo)
+            .map(Pago::getMonto)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public BigDecimal totalPagado() {
+        return totalPagado(TipoPago.SENA).add(totalPagado(TipoPago.SALDO));
+    }
+
+    public boolean empezo(LocalDateTime ahora) {
+        return !LocalDateTime.of(fecha, hora).isAfter(ahora);
+    }
+
+    public Pago registrarPago(MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago tipo,
+            LocalDateTime ahora) throws PagoException {
+        if(metodoPago == null || monto == null || fechaPago == null || tipo == null) {
+            throw new PagoException("El método de pago, el monto, la fecha y el tipo son obligatorios.");
+        }
+        if(monto.signum() <= 0) {
+            throw new PagoException("El monto del pago tiene que ser mayor a cero.");
+        }
+        if(estado == Estado.CANCELADO || estado == Estado.REALIZADO || estado == Estado.NO_ASISTIO) {
+            throw new PagoException("No se pueden registrar pagos en un turno " + descripcion(estado) + ".");
+        }
+        if(totalPagado().add(monto).compareTo(precioFinal) > 0) {
+            throw new PagoException("El pago supera lo que falta pagar del turno.");
+        }
+        if(tipo == TipoPago.SENA) {
+            if(estado != Estado.SIN_CONFIRMAR) {
+                throw new PagoException("La seña solo se registra en turnos sin confirmar.");
+            }
+            if(ahora.isAfter(fechaVencimientoSenia)) {
+                throw new PagoException("El plazo para pagar la seña de este turno venció.");
+            }
+            //la seña tiene que llegar al menos al 50% del precio final
+            BigDecimal sena = totalPagado(TipoPago.SENA).add(monto);
+            if(sena.multiply(BigDecimal.valueOf(2)).compareTo(precioFinal) < 0) {
+                throw new PagoException("La seña tiene que ser al menos el 50% del precio del turno.");
+            }
+        } else {
+            if(estado != Estado.CONFIRMADO) {
+                throw new PagoException("El saldo solo se registra en turnos confirmados. Primero hay que pagar la seña.");
+            }
+        }
+        Pago pago = new Pago(metodoPago, monto, fechaPago, tipo);
+        pagos.add(pago);
+        if(tipo == TipoPago.SENA) {
+            estado = Estado.CONFIRMADO;
+        }
+        pasarARealizadoSiCorresponde(ahora);
+        return pago;
+    }
+
+    //Si el turno está confirmado, ya empezó y está pagado por completo, pasa a REALIZADO
+    public boolean pasarARealizadoSiCorresponde(LocalDateTime ahora) {
+        if(estado == Estado.CONFIRMADO && empezo(ahora) && totalPagado().compareTo(precioFinal) >= 0) {
+            estado = Estado.REALIZADO;
+            return true;
+        }
+        return false;
+    }
+
+    private static String descripcion(Estado estado) {
+        return switch (estado) {
+            case CANCELADO -> "cancelado";
+            case REALIZADO -> "realizado";
+            case NO_ASISTIO -> "marcado como no asistió";
+            case CONFIRMADO -> "confirmado";
+            case SIN_CONFIRMAR -> "sin confirmar";
+        };
     }
 }

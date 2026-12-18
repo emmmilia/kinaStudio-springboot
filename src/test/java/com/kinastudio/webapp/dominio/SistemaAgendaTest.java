@@ -15,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.kinastudio.webapp.dominio.excepciones.ClienteException;
+import com.kinastudio.webapp.dominio.excepciones.PagoException;
 import com.kinastudio.webapp.dominio.excepciones.TurnoException;
 import com.kinastudio.webapp.dominio.repositorios.ClienteRepository;
 import com.kinastudio.webapp.dominio.repositorios.PagoRepository;
@@ -73,6 +74,9 @@ class SistemaAgendaTest {
     @Autowired
     private PagoRepository pagoRepository;
 
+    @Autowired
+    private SistemaPago sistemaPago;
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -80,6 +84,7 @@ class SistemaAgendaTest {
     private Usuario bea;
     private Usuario admin;
     private Servicio manicura;
+    private static final BigDecimal MITAD = new BigDecimal("600.00");
 
     @BeforeEach
     void preparar() {
@@ -88,6 +93,7 @@ class SistemaAgendaTest {
         admin = crearUsuario("admin.agenda", TipoUsuario.ADMINISTRADOR);
         // Solo ana está habilitada para la manicura
         manicura = crearServicio("Manicura", List.of(ana), TIEMPO, PRECIO);
+        
     }
 
     // ---------- Ayudas ----------
@@ -130,6 +136,15 @@ class SistemaAgendaTest {
     private Turno releer(long id) {
         sincronizar();
         return turnoRepository.findById(id).orElseThrow();
+    }
+
+    private Turno hacerQueYaEmpezo(Turno turno) {
+        turno.setFecha(LocalDate.now().minusDays(1));
+        return turnoRepository.save(turno);
+    }
+
+    private void pagar(Turno turno, BigDecimal monto, TipoPago tipo) throws Exception {
+        sistemaPago.registrarPago(turno.getId(), MetodoPago.TRANSFERENCIA, monto, LocalDateTime.now(), tipo);
     }
 
     // ---------- Crear (RF.14) ----------
@@ -190,12 +205,12 @@ class SistemaAgendaTest {
     }
 
     @Test
-    void laSeniaVenceEn48Horas() throws Exception {
+    void laSeniaVenceEn24Horas() throws Exception {
         LocalDateTime antes = LocalDateTime.now();
         Turno t = agendarLucia();
 
-        assertFalse(t.getFechaVencimientoSenia().isBefore(antes.plusHours(48)));
-        assertTrue(t.getFechaVencimientoSenia().isBefore(antes.plusHours(49)));
+        assertFalse(t.getFechaVencimientoSenia().isBefore(antes.plusHours(24)));
+        assertTrue(t.getFechaVencimientoSenia().isBefore(antes.plusHours(25)));
     }
 
     @Test
@@ -1179,5 +1194,274 @@ class SistemaAgendaTest {
 
         fachada.eliminarBloqueo(b.getId(), ana.getNombreUsuario());
         assertTrue(fachada.listarBloqueos(EN_UNA_SEMANA, EN_UNA_SEMANA, null, admin.getNombreUsuario()).isEmpty());
+    }
+
+
+    // ---------- Estados del turno: pagos y confirmación ----------
+
+    @Test
+    void laSeniaDelCincuentaPorCientoConfirmaElTurno() throws Exception {
+        Turno t = agendarLucia();
+
+        pagar(t, MITAD, TipoPago.SENA);
+
+        Turno releido = releer(t.getId());
+        assertEquals(Estado.CONFIRMADO, releido.getEstado());
+        assertEquals(1, releido.getPagos().size());
+    }
+
+    @Test
+    void laSeniaPorEncimaDelCincuentaPorCientoTambienConfirma() throws Exception {
+        Turno t = agendarLucia();
+
+        pagar(t, new BigDecimal("800.00"), TipoPago.SENA);
+
+        assertEquals(Estado.CONFIRMADO, releer(t.getId()).getEstado());
+    }
+
+    @Test
+    void rechazaUnaSeniaMenorAlCincuentaPorCiento() throws Exception {
+        Turno t = agendarLucia();
+
+        assertThrows(PagoException.class, () -> pagar(t, new BigDecimal("599.99"), TipoPago.SENA));
+
+        Turno releido = releer(t.getId());
+        assertEquals(Estado.SIN_CONFIRMAR, releido.getEstado());
+        assertTrue(releido.getPagos().isEmpty());
+    }
+
+    @Test
+    void rechazaUnPagoQueSuperaElPrecioFinal() throws Exception {
+        Turno t = agendarLucia();
+
+        assertThrows(PagoException.class, () -> pagar(t, new BigDecimal("1200.01"), TipoPago.SENA));
+    }
+
+    @Test
+    void rechazaUnPagoConMontoCeroONegativo() throws Exception {
+        Turno t = agendarLucia();
+
+        assertThrows(PagoException.class, () -> pagar(t, BigDecimal.ZERO, TipoPago.SENA));
+        assertThrows(PagoException.class, () -> pagar(t, new BigDecimal("-10"), TipoPago.SENA));
+    }
+
+    @Test
+    void noAceptaElSaldoSiElTurnoNoEstaConfirmado() throws Exception {
+        Turno t = agendarLucia();
+
+        assertThrows(PagoException.class, () -> pagar(t, MITAD, TipoPago.SALDO));
+        assertTrue(releer(t.getId()).getPagos().isEmpty());
+    }
+
+    @Test
+    void noAceptaOtraSeniaSiElTurnoYaEstaConfirmado() throws Exception {
+        Turno t = agendarLucia();
+        pagar(t, MITAD, TipoPago.SENA);
+
+        assertThrows(PagoException.class, () -> pagar(t, new BigDecimal("100.00"), TipoPago.SENA));
+    }
+
+    @Test
+    void noAceptaLaSeniaSiYaVencioElPlazo() throws Exception {
+        Turno t = agendarLucia();
+        t.setFechaVencimientoSenia(LocalDateTime.now().minusMinutes(1));
+        turnoRepository.save(t);
+
+        assertThrows(PagoException.class, () -> pagar(t, MITAD, TipoPago.SENA));
+        assertEquals(Estado.SIN_CONFIRMAR, releer(t.getId()).getEstado());
+    }
+
+    @Test
+    void noAceptaPagosEnUnTurnoCancelado() throws Exception {
+        Turno t = agendarLucia();
+        sistema.cancelarTurno(t.getId(), false);
+
+        assertThrows(PagoException.class, () -> pagar(t, MITAD, TipoPago.SENA));
+    }
+
+    @Test
+    void noAceptaPagosEnUnTurnoRealizadoNiNoAsistio() throws Exception {
+        Turno realizado = agendarLucia(EN_UNA_SEMANA, DIEZ);
+        realizado.setEstado(Estado.REALIZADO);
+        turnoRepository.save(realizado);
+        Turno noAsistio = agendarLucia(EN_UNA_SEMANA.plusDays(1), DIEZ);
+        noAsistio.setEstado(Estado.NO_ASISTIO);
+        turnoRepository.save(noAsistio);
+
+        assertThrows(PagoException.class, () -> pagar(realizado, MITAD, TipoPago.SALDO));
+        assertThrows(PagoException.class, () -> pagar(noAsistio, MITAD, TipoPago.SALDO));
+    }
+
+    @Test
+    void elSaldoParcialNoCambiaElEstado() throws Exception {
+        Turno t = agendarLucia();
+        pagar(t, MITAD, TipoPago.SENA);
+
+        pagar(t, new BigDecimal("300.00"), TipoPago.SALDO);
+
+        Turno releido = releer(t.getId());
+        assertEquals(Estado.CONFIRMADO, releido.getEstado());
+        assertEquals(2, releido.getPagos().size());
+    }
+
+    @Test
+    void rechazaUnSaldoQueSuperaLoQueFalta() throws Exception {
+        Turno t = agendarLucia();
+        pagar(t, MITAD, TipoPago.SENA);
+
+        assertThrows(PagoException.class, () -> pagar(t, new BigDecimal("600.01"), TipoPago.SALDO));
+    }
+
+    // ---------- Estados del turno: realizado ----------
+
+    @Test
+    void siSePagaTodoAntesDeLaHoraElTurnoSigueConfirmado() throws Exception {
+        Turno t = agendarLucia();
+        pagar(t, MITAD, TipoPago.SENA);
+
+        pagar(t, MITAD, TipoPago.SALDO);
+
+        assertEquals(Estado.CONFIRMADO, releer(t.getId()).getEstado());
+    }
+
+    @Test
+    void siSePagaElSaldoConElTurnoYaEmpezadoPasaARealizado() throws Exception {
+        Turno t = agendarLucia();
+        pagar(t, MITAD, TipoPago.SENA);
+        hacerQueYaEmpezo(t);
+
+        pagar(t, MITAD, TipoPago.SALDO);
+
+        assertEquals(Estado.REALIZADO, releer(t.getId()).getEstado());
+    }
+
+    @Test
+    void elJobPasaARealizadoLosConfirmadosPagadosQueYaEmpezaron() throws Exception {
+        Turno t = agendarLucia();
+        pagar(t, MITAD, TipoPago.SENA);
+        pagar(t, MITAD, TipoPago.SALDO);
+        hacerQueYaEmpezo(t);
+
+        sistema.marcarTurnosRealizados();
+
+        assertEquals(Estado.REALIZADO, releer(t.getId()).getEstado());
+    }
+
+    @Test
+    void elJobNoTocaLosTurnosConSaldoPendienteNiLosQueNoEmpezaron() throws Exception {
+        Turno conSaldoPendiente = agendarLucia(EN_UNA_SEMANA, DIEZ);
+        pagar(conSaldoPendiente, MITAD, TipoPago.SENA);
+        hacerQueYaEmpezo(conSaldoPendiente);
+        Turno futuroPagado = agendarLucia(EN_UNA_SEMANA.plusDays(1), DIEZ);
+        pagar(futuroPagado, MITAD, TipoPago.SENA);
+        pagar(futuroPagado, MITAD, TipoPago.SALDO);
+
+        sistema.marcarTurnosRealizados();
+
+        assertEquals(Estado.CONFIRMADO, releer(conSaldoPendiente.getId()).getEstado());
+        assertEquals(Estado.CONFIRMADO, releer(futuroPagado.getId()).getEstado());
+    }
+
+    // ---------- Estados del turno: no asistió ----------
+
+    @Test
+    void marcaNoAsistioYLaSeniaQuedaRetenidaPorDefecto() throws Exception {
+        Turno t = agendarLucia();
+        pagar(t, MITAD, TipoPago.SENA);
+        hacerQueYaEmpezo(t);
+
+        sistema.marcarNoAsistio(t.getId(), null);
+
+        Turno releido = releer(t.getId());
+        assertEquals(Estado.NO_ASISTIO, releido.getEstado());
+        assertEquals(DestinoSenia.RETENIDA, releido.getDestinoSenia());
+        assertEquals(0, BigDecimal.ZERO.compareTo(releido.getCliente().getSaldoAFavor()));
+    }
+
+    @Test
+    void marcaNoAsistioPasandoLaSeniaASaldoAFavor() throws Exception {
+        Turno t = agendarLucia();
+        pagar(t, MITAD, TipoPago.SENA);
+        hacerQueYaEmpezo(t);
+
+        sistema.marcarNoAsistio(t.getId(), DestinoSenia.SALDO_A_FAVOR);
+
+        Turno releido = releer(t.getId());
+        assertEquals(DestinoSenia.SALDO_A_FAVOR, releido.getDestinoSenia());
+        assertEquals(0, MITAD.compareTo(releido.getCliente().getSaldoAFavor()));
+    }
+
+    @Test
+    void marcaNoAsistioDevolviendoLaSenia() throws Exception {
+        Turno t = agendarLucia();
+        pagar(t, MITAD, TipoPago.SENA);
+        hacerQueYaEmpezo(t);
+
+        sistema.marcarNoAsistio(t.getId(), DestinoSenia.DEVUELTA);
+
+        Turno releido = releer(t.getId());
+        assertEquals(DestinoSenia.DEVUELTA, releido.getDestinoSenia());
+        assertEquals(0, BigDecimal.ZERO.compareTo(releido.getCliente().getSaldoAFavor()));
+    }
+
+    @Test
+    void noMarcaNoAsistioAntesDeQueEmpieceElTurno() throws Exception {
+        Turno t = agendarLucia();
+        pagar(t, MITAD, TipoPago.SENA);
+
+        assertThrows(TurnoException.class, () -> sistema.marcarNoAsistio(t.getId(), null));
+        assertEquals(Estado.CONFIRMADO, releer(t.getId()).getEstado());
+    }
+
+    @Test
+    void noMarcaNoAsistioUnTurnoSinConfirmar() throws Exception {
+        Turno t = agendarLucia();
+        hacerQueYaEmpezo(t);
+
+        assertThrows(TurnoException.class, () -> sistema.marcarNoAsistio(t.getId(), null));
+    }
+
+    @Test
+    void noMarcaNoAsistioDosVeces() throws Exception {
+        Turno t = agendarLucia();
+        pagar(t, MITAD, TipoPago.SENA);
+        hacerQueYaEmpezo(t);
+        sistema.marcarNoAsistio(t.getId(), null);
+
+        assertThrows(TurnoException.class, () -> sistema.marcarNoAsistio(t.getId(), null));
+    }
+
+    @Test
+    void noMarcaNoAsistioUnTurnoPagadoPorCompleto() throws Exception {
+        Turno t = agendarLucia();
+        pagar(t, MITAD, TipoPago.SENA);
+        pagar(t, MITAD, TipoPago.SALDO);
+        hacerQueYaEmpezo(t);
+
+        assertThrows(TurnoException.class, () -> sistema.marcarNoAsistio(t.getId(), null));
+    }
+
+    @Test
+    void noMarcaNoAsistioConUnDestinoInvalido() throws Exception {
+        Turno t = agendarLucia();
+        pagar(t, MITAD, TipoPago.SENA);
+        hacerQueYaEmpezo(t);
+
+        assertThrows(TurnoException.class, () -> sistema.marcarNoAsistio(t.getId(), DestinoSenia.SIN_SENIA));
+        assertEquals(Estado.CONFIRMADO, releer(t.getId()).getEstado());
+    }
+
+    @Test
+    void noMarcaNoAsistioUnTurnoInexistente() {
+        assertThrows(TurnoException.class, () -> sistema.marcarNoAsistio(ID_INEXISTENTE, null));
+    }
+
+    @Test
+    void unTurnoCanceladoNoVuelveAConfirmarse() throws Exception {
+        Turno t = agendarLucia();
+        sistema.cancelarTurno(t.getId(), false);
+
+        assertThrows(PagoException.class, () -> pagar(t, MITAD, TipoPago.SENA));
+        assertEquals(Estado.CANCELADO, releer(t.getId()).getEstado());
     }
 }

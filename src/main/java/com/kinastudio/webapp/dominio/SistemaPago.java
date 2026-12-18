@@ -3,7 +3,6 @@ package com.kinastudio.webapp.dominio;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,13 +11,13 @@ import com.kinastudio.webapp.dominio.repositorios.ClienteRepository;
 import com.kinastudio.webapp.dominio.repositorios.PagoRepository;
 import com.kinastudio.webapp.dominio.repositorios.TurnoRepository;
 
-@Service 
+@Service
 public class SistemaPago {
 
     private final PagoRepository pagoRepository;
     private final ClienteRepository clienteRepository;
     private final TurnoRepository turnoRepository;
-    
+
     public SistemaPago(PagoRepository pagoRepository, ClienteRepository clienteRepository, TurnoRepository turnoRepository) {
         this.pagoRepository = pagoRepository;
         this.clienteRepository = clienteRepository;
@@ -30,8 +29,8 @@ public class SistemaPago {
                           LocalDateTime fechaPago, TipoPago tipo) throws PagoException {
         Turno turno = turnoRepository.findById(idTurno)
             .orElseThrow(() -> new PagoException("Turno no encontrado"));
-        Pago pago = new Pago(metodoPago, monto, fechaPago, tipo);
-        turno.getPagos().add(pago);
+        // las reglas de estado y de montos viven en Turno (el mismo criterio que usa SistemaAgenda)
+        Pago pago = turno.registrarPago(metodoPago, monto, fechaPago, tipo, LocalDateTime.now());
         turnoRepository.save(turno);
     return pago;
     }
@@ -46,6 +45,4 @@ public class SistemaPago {
         return pagoRepository.save(pago);
         }
     }
-    
-    
 

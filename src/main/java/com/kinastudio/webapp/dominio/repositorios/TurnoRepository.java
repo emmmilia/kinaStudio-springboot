@@ -15,6 +15,8 @@ import com.kinastudio.webapp.dominio.Turno;
 public interface TurnoRepository extends JpaRepository<Turno, Long>{
     List<Turno> findByEstadoAndFechaVencimientoSeniaBefore(Estado estado, LocalDateTime fecha);
 
+    List<Turno> findByEstadoAndFechaLessThanEqual(Estado estado, LocalDate fecha);
+
     List<Turno> findByFechaBetweenOrderByFechaAscHoraAsc(LocalDate desde, LocalDate hasta);
 
     List<Turno> findByEsteticistaIdAndFechaBetweenOrderByFechaAscHoraAsc(Long idEsteticista, LocalDate desde, LocalDate hasta);
@@ -22,10 +24,10 @@ public interface TurnoRepository extends JpaRepository<Turno, Long>{
     boolean existsByClienteId(Long idCliente);
 
     /**
-     * Cuenta los turnos de la esteticista ese dia que se pisan con el horario [hora, horaFin),
-     * sin contar los del estado indicado (los cancelados) ni el turno idExcluido
-     * (al modificar un turno, para que no se pise consigo mismo).
-     */
+ * Cuenta los turnos de la esteticista ese dia que se pisan con el horario [hora, horaFin),
+ * sin contar los del estado indicado (los cancelados) ni el turno idExcluido
+ * (al modificar un turno, para que no se pise consigo mismo).
+  */
     @Query("""
         select count(t) from Turno t
         where t.esteticista.id = :idEsteticista
@@ -43,10 +45,10 @@ public interface TurnoRepository extends JpaRepository<Turno, Long>{
                              @Param("idExcluido") long idExcluido);
 
     /**
-     * Cuenta los turnos de la clienta ese dia que se pisan con el horario [hora, horaFin),
-     * sin contar los del estado indicado (los cancelados) ni el turno idExcluido
-     * (al modificar un turno, para que no se pise consigo mismo).
-     */
+ * Cuenta los turnos de la clienta ese dia que se pisan con el horario [hora, horaFin),
+ * sin contar los del estado indicado (los cancelados) ni el turno idExcluido
+ * (al modificar un turno, para que no se pise consigo mismo).
+  */
     @Query("""
         select count(t) from Turno t
         where t.cliente.id = :idCliente
