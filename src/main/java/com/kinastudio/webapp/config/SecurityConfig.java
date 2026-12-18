@@ -22,11 +22,11 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
  * Permisos:
  * - Sin sesión solo se puede usar el login, el token CSRF y la recuperación de contraseña.
  * - Solo el administrador puede registrar esteticistas, gestionar clientes (/clientes/**)
- *   y gestionar materiales (/studio/**).
+ * y gestionar materiales (/studio/**).
  * - El resto de los endpoints pide sesión iniciada, con cualquier rol.
- *
+ * 
  * La protección CSRF está activa (es el comportamiento por defecto de Spring Security).
- */
+  */
 @Configuration
 public class SecurityConfig {
 
@@ -39,6 +39,7 @@ public class SecurityConfig {
                 .requestMatchers("/acceso/registroEsteticista").hasRole("ADMINISTRADOR")
                 .requestMatchers("/clientes", "/clientes/**").hasRole("ADMINISTRADOR")
                 .requestMatchers("/studio", "/studio/**").hasRole("ADMINISTRADOR")
+                .requestMatchers("/pagos", "/pagos/**").hasRole("ADMINISTRADOR")
                 .requestMatchers("/agenda/bloqueos", "/agenda/bloqueos/**").authenticated()
                 .requestMatchers("/agenda/turnos/crear").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.POST, "/agenda/**").hasRole("ADMINISTRADOR")

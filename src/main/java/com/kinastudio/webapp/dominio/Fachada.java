@@ -137,6 +137,10 @@ public class Fachada {
         return sistemaAgenda.cancelarTurno(id, devolverSenia);
     }
 
+    public Turno marcarNoAsistio(long id, DestinoSenia destinoSenia) throws TurnoException {
+        return sistemaAgenda.marcarNoAsistio(id, destinoSenia);
+    }
+
     public Pago modificarPago(Long id, MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago tipo) throws PagoException {
        return sistemaPago.modificarPago(id, metodoPago, monto, fechaPago, tipo);
     }
