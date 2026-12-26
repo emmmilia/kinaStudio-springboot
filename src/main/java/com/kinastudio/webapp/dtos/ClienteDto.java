@@ -24,7 +24,7 @@ public class ClienteDto {
         this.telefono = cliente.getTelefono();
         this.notas = cliente.getNotas();
         this.saldoAFavor = cliente.getSaldoAFavor();
-        this.turnos = this.turnos = cliente.getTurnos().stream()
+        this.turnos = cliente.getTurnos().stream()
         .sorted(Comparator.comparing(Turno::getFecha)
                 .thenComparing(Turno::getHora)
                 .reversed())
