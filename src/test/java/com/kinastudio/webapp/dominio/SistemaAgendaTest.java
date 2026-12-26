@@ -727,6 +727,14 @@ class SistemaAgendaTest {
 
     // ---------- Cancelar (RF.16, RF.33, RF.52) ----------
 
+    private Turno turnoSinPagarParaDentroDeTresHoras() {
+    LocalDateTime enTresHoras = LocalDateTime.now().plusHours(3).withNano(0);
+    Cliente lucia = clienteRepository.save(new Cliente("Lucía Pérez", "lucia@kina.test", TELEFONO_NORMALIZADO, null));
+    return turnoRepository.save(new Turno(enTresHoras.toLocalDate(), enTresHoras.toLocalTime(), ana, manicura,
+            PRECIO, lucia, lucia.getNombreCompleto(), lucia.getEmail(), lucia.getTelefono(),
+            LocalDateTime.now().plusHours(48), enTresHoras.toLocalTime().plusMinutes(TIEMPO)));
+}
+
     // Un turno confirmado con seña paga, dentro de 3 horas (menos de 24 h de anticipación)
     private Turno agendarConSeniaParaDentroDeTresHoras() throws Exception {
         // Se guarda directo en el repositorio: crearTurno exige terminar a las 23:00 como máximo
@@ -848,7 +856,7 @@ class SistemaAgendaTest {
     @Test
     void conMenosDe24HorasConTodoPagoSeRetieneLaSeniaYElRestoQuedaASaldo() throws Exception {
         LocalDateTime enTresHoras = LocalDateTime.now().plusHours(3).withNano(0);
-        Turno t = pagar(agendarLucia(enTresHoras.toLocalDate(), enTresHoras.toLocalTime()), "1200.00", TipoPago.SENA);
+        Turno t = pagar(turnoSinPagarParaDentroDeTresHoras(), "1200.00", TipoPago.SENA);
 
         sistema.cancelarTurno(t.getId(), false);
 
@@ -859,7 +867,7 @@ class SistemaAgendaTest {
     @Test
     void conMenosDe24HorasSoloVuelveLoQuePagoDeMas() throws Exception {
         LocalDateTime enTresHoras = LocalDateTime.now().plusHours(3).withNano(0);
-        Turno t = pagar(agendarLucia(enTresHoras.toLocalDate(), enTresHoras.toLocalTime()), "800.00", TipoPago.SENA);
+        Turno t = pagar(turnoSinPagarParaDentroDeTresHoras(), "800.00", TipoPago.SENA);
 
         sistema.cancelarTurno(t.getId(), false);
 
