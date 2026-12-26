@@ -1,7 +1,12 @@
 package com.kinastudio.webapp.dtos;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
 import com.kinastudio.webapp.dominio.Cliente;
+import com.kinastudio.webapp.dominio.Turno;
 
 public class ClienteDto {
     private Long id;
@@ -10,6 +15,7 @@ public class ClienteDto {
     private String telefono;
     private String notas;
     private BigDecimal saldoAFavor;
+    private List<TurnoDto> turnos;
 
     public ClienteDto(Cliente cliente) {
         this.id = cliente.getId();
@@ -18,6 +24,12 @@ public class ClienteDto {
         this.telefono = cliente.getTelefono();
         this.notas = cliente.getNotas();
         this.saldoAFavor = cliente.getSaldoAFavor();
+        this.turnos = cliente.getTurnos().stream()
+        .sorted(Comparator.comparing(Turno::getFecha)
+                .thenComparing(Turno::getHora)
+                .reversed())
+        .map(TurnoDto::new)
+        .toList();
     }
     
     public Long getId() {
@@ -42,5 +54,9 @@ public class ClienteDto {
 
     public BigDecimal getSaldoAFavor() {
         return saldoAFavor;
+    }
+
+    public List<TurnoDto> getTurnos() {
+        return turnos;
     }
 }

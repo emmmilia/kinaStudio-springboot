@@ -2,6 +2,7 @@ package com.kinastudio.webapp.dominio;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
@@ -35,9 +36,9 @@ public class Cliente {
     @Column(length = 1000)
     private String notas;
 
-    // @OneToMany(mappedBy = "cliente")
-    // @JsonIgnore
-    // private ArrayList<Turno> turnos = new ArrayList<>();
+    @OneToMany(mappedBy = "cliente")
+    @JsonIgnore
+    private List<Turno> turnos = new ArrayList<>();
 
     public Cliente(){}
 
@@ -96,7 +97,7 @@ public class Cliente {
         this.notas = notas;
     }
 
-    // public ArrayList<Turno> getTurnos() {
-    //     return turnos;
-    // }
+    public List<Turno> getTurnos() {
+        return turnos;
+    }
 }

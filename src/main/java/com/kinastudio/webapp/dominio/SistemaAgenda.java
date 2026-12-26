@@ -91,6 +91,7 @@ public class SistemaAgenda {
         Turno nuevo = new Turno(fecha, hora, esteticista, servicio, calcularPrecio(servicio, precioFinal), cliente,
             cliente.getNombreCompleto(), cliente.getEmail(), cliente.getTelefono(), fechaVencimientoSenia, horaFin);
         aplicarSaldoAFavor(nuevo, cliente);
+        cliente.getTurnos().add(nuevo);
         return turnoRepository.save(nuevo);
     }
 
