@@ -34,23 +34,24 @@ public class PresentadorCliente {
     }
 
     @GetMapping
-    public List<ClienteDto> listarClientes() throws ClienteException {
+    public Commands listarClientes() throws ClienteException {
         List<ClienteDto> clientes = new ArrayList<>();
         for (Cliente cliente : fachada.listarClientes()) {
             clientes.add(new ClienteDto(cliente));
         }
-        return clientes;
+        return Commands.create(new Command("clientes", clientes));
     }
 
     @GetMapping("/{id}")
-    public ClienteDto buscarCliente(@PathVariable Long id) throws ClienteException {
-        return new ClienteDto(fachada.buscarCliente(id));
+    public Commands obtenerCliente(@PathVariable Long id) throws ClienteException {
+        Cliente cliente = fachada.buscarCliente(id);
+        return Commands.create(new Command("cliente", new ClienteDto(cliente)));
     }
 
     @PutMapping("/{id}")
-    public ClienteDto modificarCliente(@PathVariable Long id, @RequestParam String nombreCompleto, @RequestParam(required = false) String email, @RequestParam String telefono, @RequestParam(required = false) String notas) throws ClienteException {
+    public Commands modificarCliente(@PathVariable Long id, @RequestParam String nombreCompleto, @RequestParam(required = false) String email, @RequestParam String telefono, @RequestParam(required = false) String notas) throws ClienteException {
         Cliente modificado = fachada.modificarCliente(id, nombreCompleto, email, telefono, notas);
-        return new ClienteDto(modificado);
+        return Commands.create(new Command("cliente", new ClienteDto(modificado)));
     }
 
     @DeleteMapping("/{id}")

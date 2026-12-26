@@ -26,7 +26,9 @@ public record TurnoDto(
         String telefonoCliente,
         String nombreCliente,
         String mailCliente,
-        LocalDateTime fechaVencimientoSenia) {
+        LocalDateTime fechaVencimientoSenia,
+        String metodoPago
+        ) {
 
     public TurnoDto(Turno turno) {
         this(turno.getId(),
@@ -45,6 +47,8 @@ public record TurnoDto(
                 turno.getTelefonoCliente(),
                 turno.getNombreCliente(),
                 turno.getMailCliente(),
-                turno.getFechaVencimientoSenia());
+                turno.getFechaVencimientoSenia(),
+                turno.getPagos().isEmpty() ? null : turno.getPagos().get(0).getMetodoPago().toString()
+        );
     }
 }

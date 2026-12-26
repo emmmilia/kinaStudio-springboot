@@ -53,7 +53,7 @@ class SistemaPagoTest {
         Servicio manicura = servicioRepository.save(new Servicio("Manicura", List.of(ana), 60,
                 List.of(), new BigDecimal("1200.00")));
         return fachada.crearTurno(LocalDate.now().plusDays(7), LocalTime.of(10, 0), ana.getId(),
-                manicura.getId(), "Lucía Pérez", "lucia@kina.test", "099123456", null);
+                manicura.getId(), "Lucía Pérez", "lucia@kina.test", "099123456", null, null);
     }
 
     @Test
@@ -80,46 +80,46 @@ class SistemaPagoTest {
 
     // ---------- Modificar ----------
 
-// Registra una seña y devuelve el pago, leído de nuevo desde la base
-private Pago registrarSenia() throws Exception {
-    Turno turno = agendarTurno();
-    fachada.registrarPago(MetodoPago.TRANSFERENCIA, SENIA, LocalDateTime.now(), TipoPago.SENA, turno.getId());
-    entityManager.flush();
-    entityManager.clear();
-    return turnoRepository.findById(turno.getId()).orElseThrow().getPagos().get(0);
-}
+    // Registra una seña y devuelve el pago, leído de nuevo desde la base
+    private Pago registrarSenia() throws Exception {
+        Turno turno = agendarTurno();
+        fachada.registrarPago(MetodoPago.TRANSFERENCIA, SENIA, LocalDateTime.now(), TipoPago.SENA, turno.getId());
+        entityManager.flush();
+        entityManager.clear();
+        return turnoRepository.findById(turno.getId()).orElseThrow().getPagos().get(0);
+    }
 
-@Test
-void modificaLosDatosDelPago() throws Exception {
-    Pago pago = registrarSenia();
-    BigDecimal nuevoMonto = new BigDecimal("1200.00");
-    LocalDateTime nuevaFecha = LocalDateTime.now().minusDays(1).withNano(0);
+    @Test
+    void modificaLosDatosDelPago() throws Exception {
+        Pago pago = registrarSenia();
+        BigDecimal nuevoMonto = new BigDecimal("1200.00");
+        LocalDateTime nuevaFecha = LocalDateTime.now().minusDays(1).withNano(0);
 
-    Pago modificado = sistemaPago.modificarPago(pago.getId(), MetodoPago.EFECTIVO, nuevoMonto,
-            nuevaFecha, TipoPago.SENA);
+        Pago modificado = sistemaPago.modificarPago(pago.getId(), MetodoPago.EFECTIVO, nuevoMonto,
+                nuevaFecha, TipoPago.SENA);
 
-    assertEquals(MetodoPago.EFECTIVO, modificado.getMetodoPago());
-    assertEquals(0, nuevoMonto.compareTo(modificado.getMonto()));
-    assertEquals(nuevaFecha, modificado.getFechaPago());
-    assertEquals(TipoPago.SENA, modificado.getTipo());
-}
+        assertEquals(MetodoPago.EFECTIVO, modificado.getMetodoPago());
+        assertEquals(0, nuevoMonto.compareTo(modificado.getMonto()));
+        assertEquals(nuevaFecha, modificado.getFechaPago());
+        assertEquals(TipoPago.SENA, modificado.getTipo());
+    }
 
-@Test
-void elPagoModificadoSigueEnElTurno() throws Exception {
-    Pago pago = registrarSenia();
+    @Test
+    void elPagoModificadoSigueEnElTurno() throws Exception {
+        Pago pago = registrarSenia();
 
-    sistemaPago.modificarPago(pago.getId(), MetodoPago.EFECTIVO, SENIA, LocalDateTime.now(), TipoPago.SENA);
-    entityManager.flush();
-    entityManager.clear();
+        sistemaPago.modificarPago(pago.getId(), MetodoPago.EFECTIVO, SENIA, LocalDateTime.now(), TipoPago.SENA);
+        entityManager.flush();
+        entityManager.clear();
 
-    Turno turno = turnoRepository.findAll().get(0);
-    assertEquals(1, turno.getPagos().size());
-    assertEquals(MetodoPago.EFECTIVO, turno.getPagos().get(0).getMetodoPago());
-}
+        Turno turno = turnoRepository.findAll().get(0);
+        assertEquals(1, turno.getPagos().size());
+        assertEquals(MetodoPago.EFECTIVO, turno.getPagos().get(0).getMetodoPago());
+    }
 
-@Test
-void noModificaUnPagoInexistente() {
-    assertThrows(PagoException.class, () -> sistemaPago.modificarPago(999999L, MetodoPago.EFECTIVO,
-            SENIA, LocalDateTime.now(), TipoPago.SENA));
-}
+    @Test
+    void noModificaUnPagoInexistente() {
+        assertThrows(PagoException.class, () -> sistemaPago.modificarPago(999999L, MetodoPago.EFECTIVO,
+                SENIA, LocalDateTime.now(), TipoPago.SENA));
+    }
 }

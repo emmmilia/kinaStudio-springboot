@@ -121,8 +121,8 @@ public class Fachada {
         sistemaPago.registrarPago(idTurno, metodoPago, monto, fechaPago, tipo);
     }
 
-    public Turno crearTurno(LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio, String nombreCliente, String mailCliente, String telefonoCliente, Integer duracionMin) throws TurnoException, ClienteException {
-        return sistemaAgenda.crearTurno(fecha, hora, idEsteticista, idServicio, nombreCliente, mailCliente, telefonoCliente, duracionMin);
+    public Turno crearTurno(LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio, String nombreCliente, String mailCliente, String telefonoCliente, Integer duracionMin, BigDecimal precioFinal) throws TurnoException, ClienteException {
+        return sistemaAgenda.crearTurno(fecha, hora, idEsteticista, idServicio, nombreCliente, mailCliente, telefonoCliente, duracionMin, precioFinal);
     }
 
     public List<Turno> listarTurnos(LocalDate desde, LocalDate hasta, Long idEsteticista, String nombreUsuarioLogueado) throws TurnoException {

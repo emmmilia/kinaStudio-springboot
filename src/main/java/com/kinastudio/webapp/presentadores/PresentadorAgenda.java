@@ -1,5 +1,6 @@
 package com.kinastudio.webapp.presentadores;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -37,8 +38,8 @@ public class PresentadorAgenda {
     @PostMapping("/turnos/crear")
     public Commands crearTurno(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime hora, @RequestParam Long idEsteticista,
         @RequestParam long idServicio, @RequestParam String telefonoCliente, @RequestParam(required = false) String nombreCliente, @RequestParam(required = false) String mailCliente,
-        @RequestParam(required = false) Integer duracionMin) throws TurnoException, ClienteException {
-        Turno nuevo = fachada.crearTurno(fecha, hora, idEsteticista, idServicio, nombreCliente, mailCliente, telefonoCliente, duracionMin);
+        @RequestParam(required = false) Integer duracionMin, @RequestParam(required = false) BigDecimal precioFinal) throws TurnoException, ClienteException {
+        Turno nuevo = fachada.crearTurno(fecha, hora, idEsteticista, idServicio, nombreCliente, mailCliente, telefonoCliente, duracionMin, precioFinal);
         return Commands.create(new Command("nuevoTurno", new TurnoDto(nuevo)));
     }
 

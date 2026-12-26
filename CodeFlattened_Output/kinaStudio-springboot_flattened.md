@@ -1,9 +1,9 @@
 Repository Summary:
-Files analyzed: 70
-Directories scanned: 305
-Total size: 155.65 KB (159383 bytes)
-Estimated tokens: 39845
-Processing time: 0.53 seconds
+Files analyzed: 68
+Directories scanned: 343
+Total size: 166.06 KB (170048 bytes)
+Estimated tokens: 42512
+Processing time: 1.03 seconds
 
 
 ## Table of Contents
@@ -12,10 +12,8 @@ Processing time: 0.53 seconds
 - [Directory Structure](#directory-structure)
 - [Files Content](#files-content)
   - Files By Category:
-    - Configuration (6 files):
+    - Configuration (4 files):
       - [.gitignore](#_gitignore) - 427 bytes
-      - [.gitignore](#_gitignore) - 2 bytes
-      - [.gitignore](#_gitignore) - 6 bytes
       - [pom.xml](#pom_xml) - 4.2 KB
       - [resources.yaml](#resources_yaml) - 353 bytes
       - [workspace.globals.yaml](#workspace_globals_yaml) - 27 bytes
@@ -46,23 +44,15 @@ Processing time: 0.53 seconds
 ## Project Summary <a id="project-summary"></a>
 
 # Project Digest: kinaStudio-springboot
-Generated on: Thu Dec 17 2026 14:44:48 GMT-0300 (Uruguay Standard Time)
-Source: c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot
-Project Directory: c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot
+Generated on: Sat Dec 26 2026 17:25:46 GMT-0300 (Uruguay Standard Time)
+Source: c:\Users\emili\Documents\GitHub\kinaStudio-springboot
+Project Directory: c:\Users\emili\Documents\GitHub\kinaStudio-springboot
 
 # Directory Structure
 [DIR] .
   [DIR] .git
   [FILE] .gitattributes
   [DIR] .github
-    [DIR] modernize
-      [DIR] .runtime
-        [DIR] agent-hooks
-          [FILE] .gitignore
-      [DIR] java-upgrade
-        [FILE] .gitignore
-        [DIR] hooks
-          [DIR] scripts
     [DIR] workflows
   [FILE] .gitignore
   [DIR] .mvn
@@ -76,8 +66,14 @@ Project Directory: c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot
   [FILE] mvnw
   [FILE] pom.xml
   [DIR] postman
+    [DIR] collections
+    [DIR] documents
+    [DIR] environments
+    [DIR] flows
     [DIR] globals
       [FILE] workspace.globals.yaml
+    [DIR] mocks
+    [DIR] specs
   [FILE] README.md
   [DIR] src
     [DIR] main
@@ -156,51 +152,339 @@ Project Directory: c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot
 
 # Files Content
 
-## .github\modernize\.runtime\agent-hooks\.gitignore <a id="gitignore"></a>
+## src\main\java\com\kinastudio\webapp\dominio\Turno.java <a id="Turno_java"></a> 🔄 **[RECENTLY MODIFIED]**
 
-*
+### Dependencies
 
-## .gitignore <a id="gitignore"></a>
+- `java.math.BigDecimal`
+- `java.time.LocalDate`
+- `java.time.LocalDateTime`
+- `java.time.LocalTime`
+- `java.util.ArrayList`
+- `java.util.List`
+- `com.kinastudio.webapp.dominio.excepciones.PagoException`
+- `jakarta.persistence.CascadeType`
+- `jakarta.persistence.Column`
+- `jakarta.persistence.Entity`
+- `jakarta.persistence.EnumType`
+- `jakarta.persistence.Enumerated`
+- `jakarta.persistence.GeneratedValue`
+- `jakarta.persistence.GenerationType`
+- `jakarta.persistence.Id`
+- `jakarta.persistence.JoinColumn`
+- `jakarta.persistence.ManyToOne`
+- `jakarta.persistence.OneToMany`
+- `jakarta.persistence.Table`
 
-HELP.md
-target/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
+package com.kinastudio.webapp.dominio;
 
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 
-### IntelliJ IDEA ###
-.idea
- * .iws
- * .iml
- * .ipr
+import com.kinastudio.webapp.dominio.excepciones.PagoException;
 
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 
-### VS Code ###
-.vscode/
+@Entity
+@Table(name = "turno")
+public class Turno {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private long id;
+
+    @Column(name = "fecha", nullable = false)
+    private LocalDate fecha;
+
+    @Column(name = "hora", nullable = false)
+    private LocalTime hora;
+
+    @OneToMany(cascade = CascadeType.ALL)
+    @JoinColumn(name = "id_turno")
+    private List<Pago> pagos = new ArrayList<>();
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "id_esteticista", nullable = false)
+    private Usuario esteticista;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "id_servicio", nullable = false)
+    private Servicio servicio;
+
+    @Column(name = "precio_final", nullable = false, precision = 10, scale = 2)
+    private BigDecimal precioFinal;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado", nullable = false)
+    private Estado estado;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "destino_senia")
+    private DestinoSenia destinoSenia;
+
+    @ManyToOne
+    @JoinColumn(name = "id_cliente")
+    private Cliente cliente;
+
+    @Column(name = "nombre_cliente", nullable = false)
+    private String nombreCliente;
+
+    @Column(name = "mail_cliente", nullable = false)
+    private String mailCliente;
+
+    @Column(name = "telefono_cliente", nullable = false)
+    private String telefonoCliente;
+
+    @Column(name = "fecha_vencimiento_senia", nullable = false)
+    private LocalDateTime fechaVencimientoSenia;
+
+    @Column(name = "hora_fin", nullable = false)
+    private LocalTime horaFin;
+
+    protected Turno() {
+    }
+
+    public Turno(LocalDate fecha, LocalTime hora, Usuario esteticista, Servicio servicio, BigDecimal precioFinal,
+            Cliente cliente, String nombreCliente, String mailCliente, String telefonoCliente,
+            LocalDateTime fechaVencimientoSenia, LocalTime horaFin) {
+        this.fecha = fecha;
+        this.hora = hora;
+        this.esteticista = esteticista;
+        this.servicio = servicio;
+        this.precioFinal = precioFinal;
+        this.cliente = cliente;
+        this.nombreCliente = nombreCliente;
+        this.mailCliente = mailCliente;
+        this.telefonoCliente = telefonoCliente;
+        this.fechaVencimientoSenia = fechaVencimientoSenia;
+        this.horaFin = horaFin;
+        this.estado = Estado.SIN_CONFIRMAR;
+    }
+
+    public long getId() {
+        return id;
+    }
+
+    public LocalDate getFecha() {
+        return fecha;
+    }
+
+    public void setFecha(LocalDate fecha) {
+        this.fecha = fecha;
+    }
+
+    public LocalTime getHora() {
+        return hora;
+    }
+
+    public void setHora(LocalTime hora) {
+        this.hora = hora;
+    }
+
+    public List<Pago> getPagos() {
+        return pagos;
+    }
+
+    public Usuario getEsteticista() {
+        return esteticista;
+    }
+
+    public void setEsteticista(Usuario esteticista) {
+        this.esteticista = esteticista;
+    }
+
+    public Servicio getServicio() {
+        return servicio;
+    }
+
+    public void setServicio(Servicio servicio) {
+        this.servicio = servicio;
+    }
+
+    public BigDecimal getPrecioFinal() {
+        return precioFinal;
+    }
+
+    public void setPrecioFinal(BigDecimal precioFinal) {
+        this.precioFinal = precioFinal;
+    }
+
+    public Estado getEstado() {
+        return estado;
+    }
+
+    public void setEstado(Estado estado) {
+        this.estado = estado;
+    }
+
+    public DestinoSenia getDestinoSenia() {
+        return destinoSenia;
+    }
+
+    public void setDestinoSenia(DestinoSenia destinoSenia) {
+        this.destinoSenia = destinoSenia;
+    }
+
+    public Cliente getCliente() {
+        return cliente;
+    }
+
+    public void setCliente(Cliente cliente) {
+        this.cliente = cliente;
+    }
+
+    public String getNombreCliente() {
+        return nombreCliente;
+    }
+
+    public void setNombreCliente(String nombreCliente) {
+        this.nombreCliente = nombreCliente;
+    }
+
+    public String getMailCliente() {
+        return mailCliente;
+    }
+
+    public void setMailCliente(String mailCliente) {
+        this.mailCliente = mailCliente;
+    }
+
+    public String getTelefonoCliente() {
+        return telefonoCliente;
+    }
+
+    public void setTelefonoCliente(String telefonoCliente) {
+        this.telefonoCliente = telefonoCliente;
+    }
+
+    public LocalDateTime getFechaVencimientoSenia() {
+        return fechaVencimientoSenia;
+    }
+
+    public void setFechaVencimientoSenia(LocalDateTime fechaVencimientoSenia) {
+        this.fechaVencimientoSenia = fechaVencimientoSenia;
+    }
+
+    public LocalTime getHoraFin() {
+        return horaFin;
+    }
+
+    public void setHoraFin(LocalTime horaFin) {
+        this.horaFin = horaFin;
+    }
+
+    //ESTADOS Y PAGOS:
+    //Reglas (las usan SistemaPago y SistemaAgenda):
+    //SIN_CONFIRMAR -> CONFIRMADO: automático al registrar una seña de al menos el 50% del precio final.
+    //CONFIRMADO -> REALIZADO: automático cuando lo pagado cubre el precio final y el turno ya empezó.
+    //CONFIRMADO -> NO_ASISTIO y SIN_CONFIRMAR/CONFIRMADO -> CANCELADO los decide la admin (SistemaAgenda).
+
+    public BigDecimal totalPagado(TipoPago tipo) {
+        return pagos.stream()
+            .filter(p -> p.getTipo() == tipo)
+            .map(Pago::getMonto)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public BigDecimal totalPagado() {
+        return totalPagado(TipoPago.SENA).add(totalPagado(TipoPago.SALDO));
+    }
+
+    private boolean llegaAlMinimo(BigDecimal sena) {
+        return sena.multiply(BigDecimal.valueOf(2)).compareTo(precioFinal) >= 0;
+    }
+
+    public boolean empezo(LocalDateTime ahora) {
+        return !LocalDateTime.of(fecha, hora).isAfter(ahora);
+    }
+
+    public boolean termino(LocalDateTime ahora) {
+        return !LocalDateTime.of(fecha, horaFin).isAfter(ahora);
+    }
+
+    public Pago registrarPago(MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago tipo,
+            LocalDateTime ahora) throws PagoException {
+        if(metodoPago == null || monto == null || fechaPago == null || tipo == null) {
+            throw new PagoException("El método de pago, el monto, la fecha y el tipo son obligatorios.");
+        }
+        if(monto.signum() <= 0) {
+            throw new PagoException("El monto del pago tiene que ser mayor a cero.");
+        }
+        if(estado == Estado.CANCELADO || estado == Estado.REALIZADO || estado == Estado.NO_ASISTIO) {
+            throw new PagoException("No se pueden registrar pagos en un turno " + descripcion(estado) + ".");
+        }
+        if(totalPagado().add(monto).compareTo(precioFinal) > 0) {
+            throw new PagoException("El pago supera lo que falta pagar del turno.");
+        }
+        if(tipo == TipoPago.SENA) {
+            if(estado != Estado.SIN_CONFIRMAR) {
+                throw new PagoException("La seña solo se registra en turnos sin confirmar.");
+            }
+            if(ahora.isAfter(fechaVencimientoSenia)) {
+                throw new PagoException("El plazo para pagar la seña de este turno venció.");
+            }
+            //la seña tiene que llegar al menos al 50% del precio final
+            //la seña tiene que llegar al menos al 50% del precio final
+            //(salvo que se pague con saldo a favor: ahí puede quedar por debajo y el turno sigue sin confirmar)
+        BigDecimal sena = totalPagado(TipoPago.SENA).add(monto);
+        if(!llegaAlMinimo(sena) && metodoPago != MetodoPago.SALDO_A_FAVOR) {
+            throw new PagoException("La seña tiene que ser al menos el 50% del precio del turno.");
+        }
+        } else {
+            if(estado != Estado.CONFIRMADO) {
+                throw new PagoException("El saldo solo se registra en turnos confirmados. Primero hay que pagar la seña.");
+            }
+        }
+        Pago pago = new Pago(metodoPago, monto, fechaPago, tipo);
+        pagos.add(pago);
+       if(tipo == TipoPago.SENA && llegaAlMinimo(totalPagado(TipoPago.SENA))) {
+            estado = Estado.CONFIRMADO;
+        }
+        pasarARealizadoSiCorresponde(ahora);
+        return pago;
+    }
+
+    //Si el turno está confirmado, ya empezó y está pagado por completo, pasa a REALIZADO
+    public boolean pasarARealizadoSiCorresponde(LocalDateTime ahora) {
+        if(estado == Estado.CONFIRMADO && termino(ahora) && totalPagado().compareTo(precioFinal) >= 0) {
+            estado = Estado.REALIZADO;
+            return true;
+        }
+        return false;
+    }
+
+    private static String descripcion(Estado estado) {
+        return switch (estado) {
+            case CANCELADO -> "cancelado";
+            case REALIZADO -> "realizado";
+            case NO_ASISTIO -> "marcado como no asistió";
+            case CONFIRMADO -> "confirmado";
+            case SIN_CONFIRMAR -> "sin confirmar";
+        };
+    }
+}
 
 ## src\main\java\com\kinastudio\webapp\dominio\SistemaAgenda.java <a id="SistemaAgenda_java"></a> 🔄 **[RECENTLY MODIFIED]**
 
 ### Dependencies
 
 - `java.math.BigDecimal`
+- `java.math.RoundingMode`
 - `java.time.Duration`
 - `java.time.LocalDate`
 - `java.time.LocalDateTime`
@@ -209,6 +493,7 @@ build/
 - `org.springframework.scheduling.annotation.Scheduled`
 - `org.springframework.stereotype.Service`
 - `com.kinastudio.webapp.dominio.excepciones.ClienteException`
+- `com.kinastudio.webapp.dominio.excepciones.PagoException`
 - `com.kinastudio.webapp.dominio.excepciones.TurnoException`
 - `com.kinastudio.webapp.dominio.repositorios.BloqueoHorarioRepository`
 - `com.kinastudio.webapp.dominio.repositorios.ClienteRepository`
@@ -221,16 +506,19 @@ build/
 package com.kinastudio.webapp.dominio;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.math.RoundingMode;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.kinastudio.webapp.dominio.excepciones.ClienteException;
+import com.kinastudio.webapp.dominio.excepciones.PagoException;
 import com.kinastudio.webapp.dominio.excepciones.TurnoException;
 import com.kinastudio.webapp.dominio.repositorios.BloqueoHorarioRepository;
 import com.kinastudio.webapp.dominio.repositorios.ClienteRepository;
@@ -244,7 +532,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SistemaAgenda {
 
-    private static final int PLAZO_VENCIMIENTO_HORAS = 48;
+    private static final int PLAZO_VENCIMIENTO_HORAS = 24;
     private static final int PLAZO_CANCELACION_HORAS = 24;
     // Por ahora un turno tiene que terminar a esta hora como máximo (pendiente de definir con Camila)
     private static final LocalTime HORA_LIMITE = LocalTime.of(23, 0);
@@ -273,6 +561,7 @@ public class SistemaAgenda {
         this.sistemaStudio = sistemaStudio;
     }
 
+    @Transactional
     public Turno crearTurno(LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio,
         String nombreCliente, String mailCliente, String telefonoCliente, Integer duracionMin)
         throws TurnoException, ClienteException {
@@ -301,11 +590,15 @@ public class SistemaAgenda {
         } else {
             cliente = sistemaStudio.crearCliente(nombreCliente, mailCliente, telefono, null);
         }
-        LocalDateTime fechaVencimientoSenia = LocalDateTime.now().plusHours(PLAZO_VENCIMIENTO_HORAS);
+        LocalDateTime inicioTurno = LocalDateTime.of(fecha, hora);
+        LocalDateTime vencePorPlazo = LocalDateTime.now().plusHours(PLAZO_VENCIMIENTO_HORAS);
+        LocalDateTime fechaVencimientoSenia = vencePorPlazo.isBefore(inicioTurno) ? vencePorPlazo : inicioTurno;
         Turno nuevo = new Turno(fecha, hora, esteticista, servicio, servicio.getPrecioBase(), cliente,
             cliente.getNombreCompleto(), cliente.getEmail(), cliente.getTelefono(), fechaVencimientoSenia, horaFin);
+        aplicarSaldoAFavor(nuevo, cliente);
         return turnoRepository.save(nuevo);
     }
+
     private LocalTime calcularHoraFin(Servicio servicio, LocalTime hora, Integer duracionMin) throws TurnoException {
         int duracion = duracionMin != null ? duracionMin : servicio.getTiempoEstimado();
         if(duracion <= 0) {
@@ -386,10 +679,7 @@ public class SistemaAgenda {
         if(turno.getEstado() != Estado.SIN_CONFIRMAR && turno.getEstado() != Estado.CONFIRMADO) {
             throw new TurnoException("Solo se pueden cancelar turnos sin confirmar o confirmados.");
         }
-        BigDecimal senia = turno.getPagos().stream()
-            .filter(p -> p.getTipo() == TipoPago.SENA)
-            .map(Pago::getMonto)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal senia = turno.totalPagado();
         LocalDateTime inicioTurno = LocalDateTime.of(turno.getFecha(), turno.getHora());
         boolean conAnticipacion = LocalDateTime.now().plusHours(PLAZO_CANCELACION_HORAS).isBefore(inicioTurno);
         if(senia.signum() == 0) {
@@ -398,11 +688,24 @@ public class SistemaAgenda {
             }
             turno.setDestinoSenia(DestinoSenia.SIN_SENIA);
         } else if(!conAnticipacion) {
-            if(devolverSenia) {
-                throw new TurnoException("La seña solo se devuelve si se cancela con más de 24 horas de anticipación.");
+        if(devolverSenia) {
+            throw new TurnoException("La seña solo se devuelve si se cancela con más de 24 horas de anticipación.");
+        }
+        // se retiene la seña (50% del precio); lo que pagó de más pasa a saldo a favor
+        BigDecimal seniaRetenida = turno.getPrecioFinal()
+            .divide(BigDecimal.valueOf(2), 2, RoundingMode.UP)
+            .min(senia);
+        BigDecimal extra = senia.subtract(seniaRetenida);
+        if(extra.signum() > 0) {
+            Cliente cliente = turno.getCliente();
+            if(cliente == null) {
+                throw new TurnoException("El turno no tiene una clienta asociada para acreditarle el saldo a favor.");
             }
-            turno.setDestinoSenia(DestinoSenia.RETENIDA);
-        } else if(devolverSenia) {
+            cliente.setSaldoAFavor(cliente.getSaldoAFavor().add(extra));
+            clienteRepository.save(cliente);
+        }
+        turno.setDestinoSenia(DestinoSenia.RETENIDA);
+    } else if(devolverSenia) {
             turno.setDestinoSenia(DestinoSenia.DEVUELTA);
         } else {
             Cliente cliente = turno.getCliente();
@@ -417,16 +720,105 @@ public class SistemaAgenda {
         return turnoRepository.save(turno);
     }
 
-    @Scheduled(cron = "0 0 * * * *")
+    // Si la clienta tiene saldo a favor, se usa solo como seña (como mucho, el precio del turno).
+    // Si no llega al 50%, el turno sigue sin confirmar y paga el resto de la seña.
+    private void aplicarSaldoAFavor(Turno turno, Cliente cliente) throws TurnoException {
+        BigDecimal saldo = cliente.getSaldoAFavor();
+        if(saldo == null) {
+            return;
+        }
+        BigDecimal monto = saldo.min(turno.getPrecioFinal());
+        if(monto.signum() <= 0) {
+            return;
+        }
+        LocalDateTime ahora = LocalDateTime.now();
+        try {
+            turno.registrarPago(MetodoPago.SALDO_A_FAVOR, monto, ahora, TipoPago.SENA, ahora);
+        } catch(PagoException e) {
+            throw new TurnoException(e.getMessage());
+        }
+        cliente.setSaldoAFavor(saldo.subtract(monto));
+        clienteRepository.save(cliente);
+    }
+
+    @Scheduled(cron = "0 */15 * * * *")
     @Transactional
     public void borrarTurnosSinConfirmarVencidos() {
+        LocalDateTime ahora = LocalDateTime.now();
+        List<Turno> yaEmpezados = turnoRepository
+        .findByEstadoAndFechaLessThanEqual(Estado.SIN_CONFIRMAR, ahora.toLocalDate()).stream()
+        .filter(t -> t.empezo(ahora) && t.getPagos().isEmpty())
+        .toList();
+        yaEmpezados.forEach(t -> {
+        t.setEstado(Estado.CANCELADO);
+        t.setDestinoSenia(DestinoSenia.SIN_SENIA);
+        });
+        turnoRepository.saveAll(yaEmpezados);
         List<Turno> vencidos = turnoRepository
-            .findByEstadoAndFechaVencimientoSeniaBefore(Estado.SIN_CONFIRMAR, LocalDateTime.now());
+            .findByEstadoAndFechaVencimientoSeniaBefore(Estado.SIN_CONFIRMAR, ahora);
         List<Turno> aBorrar = vencidos.stream()
             .filter(t -> t.getPagos().isEmpty())
             .toList();
 
         turnoRepository.deleteAll(aBorrar);
+        // Los vencidos con una seña parcial (pagada con saldo a favor) no se borran:
+        // el saldo vuelve a la clienta y el turno queda cancelado
+        List<Turno> conSeniaParcial = vencidos.stream()
+            .filter(t -> !t.getPagos().isEmpty())
+            .toList();
+        for(Turno t : conSeniaParcial) {
+            Cliente cliente = t.getCliente();
+            cliente.setSaldoAFavor(cliente.getSaldoAFavor().add(t.totalPagado()));
+            clienteRepository.save(cliente);
+            t.setEstado(Estado.CANCELADO);
+            t.setDestinoSenia(DestinoSenia.SALDO_A_FAVOR);
+        }
+        turnoRepository.saveAll(conSeniaParcial);
+    }
+
+    // Marca como realizados los turnos confirmados que ya empezaron y están pagados por completo
+    // (el saldo se puede registrar antes de la hora del turno).
+    @Scheduled(cron = "0 0 * * * *")
+    @Transactional
+    public void marcarTurnosRealizados() {
+        LocalDateTime ahora = LocalDateTime.now();
+        List<Turno> candidatos = turnoRepository.findByEstadoAndFechaLessThanEqual(Estado.CONFIRMADO, ahora.toLocalDate());
+        List<Turno> cambiados = candidatos.stream()
+            .filter(t -> t.pasarARealizadoSiCorresponde(ahora))
+            .toList();
+        turnoRepository.saveAll(cambiados);
+    }
+
+    // La admin marca que la clienta no vino. La seña queda retenida salvo que elija otra cosa.
+    @Transactional
+    public Turno marcarNoAsistio(long id, DestinoSenia destinoSenia) throws TurnoException {
+        Turno turno = turnoRepository.findById(id)
+            .orElseThrow(() -> new TurnoException("Turno no encontrado"));
+        LocalDateTime ahora = LocalDateTime.now();
+        if(turno.getEstado() != Estado.CONFIRMADO) {
+            throw new TurnoException("Solo se puede marcar como no asistió un turno confirmado.");
+        }
+        if(!turno.empezo(ahora)) {
+            throw new TurnoException("Todavía no se puede marcar como no asistió: el turno no empezó.");
+        }
+        if(turno.totalPagado().compareTo(turno.getPrecioFinal()) >= 0) {
+            throw new TurnoException("El turno ya está pagado por completo, no se puede marcar como no asistió.");
+        }
+        DestinoSenia destino = destinoSenia == null ? DestinoSenia.RETENIDA : destinoSenia;
+        if(destino != DestinoSenia.RETENIDA && destino != DestinoSenia.DEVUELTA && destino != DestinoSenia.SALDO_A_FAVOR) {
+            throw new TurnoException("Destino de la seña inválido: puede quedar retenida, devuelta o pasar a saldo a favor.");
+        }
+        if(destino == DestinoSenia.SALDO_A_FAVOR) {
+            Cliente cliente = turno.getCliente();
+            if(cliente == null) {
+                throw new TurnoException("El turno no tiene una clienta asociada para acreditarle el saldo a favor.");
+            }
+            cliente.setSaldoAFavor(cliente.getSaldoAFavor().add(turno.totalPagado(TipoPago.SENA)));
+            clienteRepository.save(cliente);
+        }
+        turno.setDestinoSenia(destino);
+        turno.setEstado(Estado.NO_ASISTIO);
+        return turnoRepository.save(turno);
     }
 
     public BloqueoHorario crearBloqueo(Long idEsteticista, LocalDate fecha, LocalTime horaInicio, LocalTime horaFin,
@@ -503,6 +895,8 @@ public class SistemaAgenda {
     }
 
 
+
+
 // MÉTODOS DE VALIDACIONES
 
      private void validarDisponibilidad(Usuario esteticista, LocalDate fecha, LocalTime hora, LocalTime horaFin, long idTurnoExcluido) throws TurnoException {
@@ -534,96 +928,198 @@ public class SistemaAgenda {
         }
     }
 }
-## src\main\java\com\kinastudio\webapp\dominio\BloqueoHorario.java <a id="BloqueoHorario_java"></a>
+## src\main\java\com\kinastudio\webapp\dtos\TurnoDto.java <a id="TurnoDto_java"></a> 🔄 **[RECENTLY MODIFIED]**
 
 ### Dependencies
 
+- `java.math.BigDecimal`
 - `java.time.LocalDate`
+- `java.time.LocalDateTime`
 - `java.time.LocalTime`
-- `jakarta.persistence.Column`
-- `jakarta.persistence.Entity`
-- `jakarta.persistence.GeneratedValue`
-- `jakarta.persistence.GenerationType`
-- `jakarta.persistence.Id`
-- `jakarta.persistence.JoinColumn`
-- `jakarta.persistence.ManyToOne`
-- `jakarta.persistence.Table`
+- `com.kinastudio.webapp.dominio.DestinoSenia`
+- `com.kinastudio.webapp.dominio.Estado`
+- `com.kinastudio.webapp.dominio.Turno`
+
+package com.kinastudio.webapp.dtos;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+
+import com.kinastudio.webapp.dominio.DestinoSenia;
+import com.kinastudio.webapp.dominio.Estado;
+import com.kinastudio.webapp.dominio.Turno;
+
+public record TurnoDto(
+        long id,
+        LocalDate fecha,
+        LocalTime hora,
+        LocalTime horaFin,
+        Estado estado,
+        DestinoSenia destinoSenia,
+        BigDecimal precioFinal,
+        BigDecimal montoPagado,
+        Long idEsteticista,
+        String nombreEsteticista,
+        long idServicio,
+        String nombreServicio,
+        Long idCliente,
+        String telefonoCliente,
+        String nombreCliente,
+        String mailCliente,
+        LocalDateTime fechaVencimientoSenia,
+        String metodoPago
+        ) {
+
+    public TurnoDto(Turno turno) {
+        this(turno.getId(),
+                turno.getFecha(),
+                turno.getHora(),
+                turno.getHoraFin(),
+                turno.getEstado(),
+                turno.getDestinoSenia(),
+                turno.getPrecioFinal(),
+                turno.totalPagado(),
+                turno.getEsteticista().getId(),
+                turno.getEsteticista().getNombreCompleto(),
+                turno.getServicio().getId(),
+                turno.getServicio().getNombre(),
+                turno.getCliente() != null ? turno.getCliente().getId() : null,
+                turno.getTelefonoCliente(),
+                turno.getNombreCliente(),
+                turno.getMailCliente(),
+                turno.getFechaVencimientoSenia(),
+                turno.getPagos().isEmpty() ? null : turno.getPagos().get(0).getMetodoPago().toString()
+        );
+    }
+}
+
+## src\main\java\com\kinastudio\webapp\dominio\MetodoPago.java <a id="MetodoPago_java"></a> 🔄 **[RECENTLY MODIFIED]**
 
 package com.kinastudio.webapp.dominio;
 
-import java.time.LocalDate;
-import java.time.LocalTime;
+public enum MetodoPago {
+    MERCADOPAGO,
+    TRANSFERENCIA,
+    EFECTIVO,
+    SALDO_A_FAVOR
+}
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+## .gitignore <a id="gitignore"></a>
 
-/**
- * Franja horaria de un día en la que una esteticista no atiende (feriado, licencia, trámite).
- * Mientras exista, no se pueden agendar turnos suyos que se superpongan con [horaInicio, horaFin).
- * /
-@Entity
-@Table(name = "bloqueo_horario")
-public class BloqueoHorario {
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long id;
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
 
-    @Column(name = "fecha", nullable = false)
-    private LocalDate fecha;
+### IntelliJ IDEA ###
+.idea
+ * .iws
+ * .iml
+ * .ipr
 
-    @Column(name = "hora_inicio", nullable = false)
-    private LocalTime horaInicio;
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
 
-    @Column(name = "hora_fin", nullable = false)
-    private LocalTime horaFin;
+### VS Code ###
+.vscode/
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "id_esteticista", nullable = false)
-    private Usuario esteticista;
+## src\main\java\com\kinastudio\webapp\presentadores\PresentadorCliente.java <a id="PresentadorCliente_java"></a> 🔄 **[RECENTLY MODIFIED]**
 
-    @Column(name = "motivo", length = 100)
-    private String motivo;
+### Dependencies
 
-    protected BloqueoHorario() {
+- `java.util.ArrayList`
+- `java.util.List`
+- `org.springframework.web.bind.annotation.DeleteMapping`
+- `org.springframework.web.bind.annotation.GetMapping`
+- `org.springframework.web.bind.annotation.PathVariable`
+- `org.springframework.web.bind.annotation.PostMapping`
+- `org.springframework.web.bind.annotation.PutMapping`
+- `org.springframework.web.bind.annotation.RequestMapping`
+- `org.springframework.web.bind.annotation.RequestParam`
+- `org.springframework.web.bind.annotation.RestController`
+- `com.kinastudio.webapp.dominio.Cliente`
+- `com.kinastudio.webapp.dominio.Fachada`
+- `com.kinastudio.webapp.dominio.excepciones.ClienteException`
+- `com.kinastudio.webapp.dtos.ClienteDto`
+
+package com.kinastudio.webapp.presentadores;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.kinastudio.webapp.dominio.Cliente;
+import com.kinastudio.webapp.dominio.Fachada;
+import com.kinastudio.webapp.dominio.excepciones.ClienteException;
+import com.kinastudio.webapp.dtos.ClienteDto;
+
+@RestController
+@RequestMapping("/clientes")
+public class PresentadorCliente {
+
+    private Fachada fachada;
+
+    public PresentadorCliente(Fachada fachada) {
+        this.fachada = fachada;
     }
 
-    public BloqueoHorario(Usuario esteticista, LocalDate fecha, LocalTime horaInicio, LocalTime horaFin, String motivo) {
-        this.esteticista = esteticista;
-        this.fecha = fecha;
-        this.horaInicio = horaInicio;
-        this.horaFin = horaFin;
-        this.motivo = motivo;
+    @PostMapping("/crear")
+    public Commands crearCliente(@RequestParam String nombreCompleto, @RequestParam(required = false) String email, @RequestParam String telefono, @RequestParam(required = false) String notas) throws ClienteException {
+        Cliente nuevo = fachada.crearCliente(nombreCompleto, email, telefono, notas);
+        return Commands.create(new Command("nuevoCliente", new ClienteDto(nuevo)));
     }
 
-    public long getId() {
-        return id;
+    @GetMapping
+    public Commands listarClientes() throws ClienteException {
+        List<ClienteDto> clientes = new ArrayList<>();
+        for (Cliente cliente : fachada.listarClientes()) {
+            clientes.add(new ClienteDto(cliente));
+        }
+        return Commands.create(new Command("clientes", clientes));
     }
 
-    public LocalDate getFecha() {
-        return fecha;
+    @GetMapping("/{id}")
+    public Commands obtenerCliente(@PathVariable Long id) throws ClienteException {
+        Cliente cliente = fachada.buscarCliente(id);
+        return Commands.create(new Command("cliente", new ClienteDto(cliente)));
     }
 
-    public LocalTime getHoraInicio() {
-        return horaInicio;
+    @PutMapping("/{id}")
+    public Commands modificarCliente(@PathVariable Long id, @RequestParam String nombreCompleto, @RequestParam(required = false) String email, @RequestParam String telefono, @RequestParam(required = false) String notas) throws ClienteException {
+        Cliente modificado = fachada.modificarCliente(id, nombreCompleto, email, telefono, notas);
+        return Commands.create(new Command("cliente", new ClienteDto(modificado)));
     }
 
-    public LocalTime getHoraFin() {
-        return horaFin;
-    }
-
-    public Usuario getEsteticista() {
-        return esteticista;
-    }
-
-    public String getMotivo() {
-        return motivo;
+    @DeleteMapping("/{id}")
+    public void eliminarCliente(@PathVariable Long id) throws ClienteException {
+        fachada.eliminarCliente(id);
     }
 }
 ## pom.xml <a id="pom_xml"></a>
@@ -776,147 +1272,98 @@ public class BloqueoHorario {
 
 </project>
 
-## .github\modernize\java-upgrade\.gitignore <a id="gitignore"></a>
-
-
-**/*
-
-## src\main\java\com\kinastudio\webapp\dtos\BloqueoHorarioDto.java <a id="BloqueoHorarioDto_java"></a>
+## src\main\java\com\kinastudio\webapp\dominio\BloqueoHorario.java <a id="BloqueoHorario_java"></a>
 
 ### Dependencies
 
 - `java.time.LocalDate`
 - `java.time.LocalTime`
-- `com.kinastudio.webapp.dominio.BloqueoHorario`
+- `jakarta.persistence.Column`
+- `jakarta.persistence.Entity`
+- `jakarta.persistence.GeneratedValue`
+- `jakarta.persistence.GenerationType`
+- `jakarta.persistence.Id`
+- `jakarta.persistence.JoinColumn`
+- `jakarta.persistence.ManyToOne`
+- `jakarta.persistence.Table`
 
-package com.kinastudio.webapp.dtos;
+package com.kinastudio.webapp.dominio;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-import com.kinastudio.webapp.dominio.BloqueoHorario;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
-public record BloqueoHorarioDto(
-        long id,
-        LocalDate fecha,
-        LocalTime horaInicio,
-        LocalTime horaFin,
-        Long idEsteticista,
-        String nombreEsteticista,
-        String motivo) {
+/**
+ * Franja horaria de un día en la que una esteticista no atiende (feriado, licencia, trámite).
+ * Mientras exista, no se pueden agendar turnos suyos que se superpongan con [horaInicio, horaFin).
+ * /
+@Entity
+@Table(name = "bloqueo_horario")
+public class BloqueoHorario {
 
-    public BloqueoHorarioDto(BloqueoHorario bloqueo) {
-        this(bloqueo.getId(),
-                bloqueo.getFecha(),
-                bloqueo.getHoraInicio(),
-                bloqueo.getHoraFin(),
-                bloqueo.getEsteticista().getId(),
-                bloqueo.getEsteticista().getNombreCompleto(),
-                bloqueo.getMotivo());
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private long id;
+
+    @Column(name = "fecha", nullable = false)
+    private LocalDate fecha;
+
+    @Column(name = "hora_inicio", nullable = false)
+    private LocalTime horaInicio;
+
+    @Column(name = "hora_fin", nullable = false)
+    private LocalTime horaFin;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "id_esteticista", nullable = false)
+    private Usuario esteticista;
+
+    @Column(name = "motivo", length = 100)
+    private String motivo;
+
+    protected BloqueoHorario() {
+    }
+
+    public BloqueoHorario(Usuario esteticista, LocalDate fecha, LocalTime horaInicio, LocalTime horaFin, String motivo) {
+        this.esteticista = esteticista;
+        this.fecha = fecha;
+        this.horaInicio = horaInicio;
+        this.horaFin = horaFin;
+        this.motivo = motivo;
+    }
+
+    public long getId() {
+        return id;
+    }
+
+    public LocalDate getFecha() {
+        return fecha;
+    }
+
+    public LocalTime getHoraInicio() {
+        return horaInicio;
+    }
+
+    public LocalTime getHoraFin() {
+        return horaFin;
+    }
+
+    public Usuario getEsteticista() {
+        return esteticista;
+    }
+
+    public String getMotivo() {
+        return motivo;
     }
 }
-## src\main\java\com\kinastudio\webapp\dominio\repositorios\BloqueoHorarioRepository.java <a id="BloqueoHorarioRepository_java"></a>
-
-### Dependencies
-
-- `java.time.LocalDate`
-- `java.time.LocalTime`
-- `java.util.List`
-- `org.springframework.data.jpa.repository.JpaRepository`
-- `org.springframework.data.jpa.repository.Query`
-- `org.springframework.data.repository.query.Param`
-- `com.kinastudio.webapp.dominio.BloqueoHorario`
-
-package com.kinastudio.webapp.dominio.repositorios;
-
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.util.List;
-
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-
-import com.kinastudio.webapp.dominio.BloqueoHorario;
-
-public interface BloqueoHorarioRepository extends JpaRepository<BloqueoHorario, Long> {
-
-    List<BloqueoHorario> findByFechaBetweenOrderByFechaAscHoraInicioAsc(LocalDate desde, LocalDate hasta);
-
-    List<BloqueoHorario> findByEsteticistaIdAndFechaBetweenOrderByFechaAscHoraInicioAsc(Long idEsteticista, LocalDate desde, LocalDate hasta);
-
-    /**
- * Cuenta los bloqueos de la esteticista ese dia que se pisan con el horario [horaInicio, horaFin).
- * Un bloqueo que termina justo cuando empieza el otro horario no se cuenta.
- * /
-    @Query("""
-        select count(b) from BloqueoHorario b
-        where b.esteticista.id = :idEsteticista
-          and b.fecha = :fecha
-          and b.horaInicio < :horaFin
-          and b.horaFin > :horaInicio
-        """)
-    long contarSolapamientos(@Param("idEsteticista") Long idEsteticista,
-                             @Param("fecha") LocalDate fecha,
-                             @Param("horaInicio") LocalTime horaInicio,
-                             @Param("horaFin") LocalTime horaFin);
-}
-## README.md <a id="README_md"></a>
-
-# Kina Studio
-
-Sistema web de gestión para Kina Studio, un estudio de estética. Centraliza la agenda de turnos, el registro de clientas y sus servicios, los pagos y señas, el cálculo de comisiones y sueldos, el control de stock de materiales y los reportes del negocio.
-
-Proyecto final de la carrera Analista Programador, Universidad ORT Uruguay.
-
-## Equipo
-
-- Emilia García
-- Alina Reyes
-
-## Tecnologías
-
-| Capa | Tecnología |
-|---|---|
-| Back-end | Java con Spring Boot (API REST) |
-| Front-end | React |
-| Base de datos | Relacional (a definir: PostgreSQL o MySQL) |
-| Integraciones | Mercado Pago (pago de la seña), servicio de mail (confirmaciones y recordatorios) |
-| Hosting | Azure |
-| Gestión | GitHub (código) y Jira (tareas y horas) |
-
-## Estructura del repositorio
-
-```
-kinaStudio-springboot/
-├── backend/     API REST en Spring Boot (un paquete por módulo)
-├── frontend/    Aplicación web en React
-├── docs/        Documentación del proyecto
-├── README.md
-└── CONVENCIONES.md
-```
-
-Las carpetas `backend/` y `frontend/` se crean cuando se genere cada proyecto.
-
-## Cómo levantar el proyecto
-
-Pendiente: se completa cuando exista el proyecto base.
-
-Requisitos previstos: Java (versión a definir), Node.js, y la base de datos elegida.
-
-## Cómo trabajamos
-
-Las reglas de nombres, commits, ramas y Pull Requests están en [CONVENCIONES.md](CONVENCIONES.md). Resumen:
-
-- `main` siempre está estable y no se sube código directo.
-- Cada funcionalidad se desarrolla en una rama propia (`feature/rf14-agendar-turno`).
-- Todo cambio llega a `main` mediante un Pull Request revisado por la otra integrante.
-- Cada commit indica el requerimiento que cubre (`RF.14: valida solapamiento de turnos`).
-
-## Estado
-
-En desarrollo. Sprint actual: ver tablero de Jira.
-
 ## src\main\java\com\kinastudio\webapp\config\AdministradorInicial.java <a id="AdministradorInicial_java"></a>
 
 ### Dependencies
@@ -976,6 +1423,164 @@ public class AdministradorInicial implements ApplicationRunner {
 
     }
 }
+## README.md <a id="README_md"></a>
+
+# Kina Studio
+
+Sistema web de gestión para Kina Studio, un estudio de estética. Centraliza la agenda de turnos, el registro de clientas y sus servicios, los pagos y señas, el cálculo de comisiones y sueldos, el control de stock de materiales y los reportes del negocio.
+
+Proyecto final de la carrera Analista Programador, Universidad ORT Uruguay.
+
+## Equipo
+
+- Emilia García
+- Alina Reyes
+
+## Tecnologías
+
+| Capa | Tecnología |
+|---|---|
+| Back-end | Java con Spring Boot (API REST) |
+| Front-end | React |
+| Base de datos | Relacional (a definir: PostgreSQL o MySQL) |
+| Integraciones | Mercado Pago (pago de la seña), servicio de mail (confirmaciones y recordatorios) |
+| Hosting | Azure |
+| Gestión | GitHub (código) y Jira (tareas y horas) |
+
+## Estructura del repositorio
+
+```
+kinaStudio-springboot/
+├── backend/     API REST en Spring Boot (un paquete por módulo)
+├── frontend/    Aplicación web en React
+├── docs/        Documentación del proyecto
+├── README.md
+└── CONVENCIONES.md
+```
+
+Las carpetas `backend/` y `frontend/` se crean cuando se genere cada proyecto.
+
+## Cómo levantar el proyecto
+
+Pendiente: se completa cuando exista el proyecto base.
+
+Requisitos previstos: Java (versión a definir), Node.js, y la base de datos elegida.
+
+## Cómo trabajamos
+
+Las reglas de nombres, commits, ramas y Pull Requests están en [CONVENCIONES.md](CONVENCIONES.md). Resumen:
+
+- `main` siempre está estable y no se sube código directo.
+- Cada funcionalidad se desarrolla en una rama propia (`feature/rf14-agendar-turno`).
+- Todo cambio llega a `main` mediante un Pull Request revisado por la otra integrante.
+- Cada commit indica el requerimiento que cubre (`RF.14: valida solapamiento de turnos`).
+
+## Estado
+
+En desarrollo. Sprint actual: ver tablero de Jira.
+
+## src\main\java\com\kinastudio\webapp\dominio\repositorios\BloqueoHorarioRepository.java <a id="BloqueoHorarioRepository_java"></a>
+
+### Dependencies
+
+- `java.time.LocalDate`
+- `java.time.LocalTime`
+- `java.util.List`
+- `org.springframework.data.jpa.repository.JpaRepository`
+- `org.springframework.data.jpa.repository.Query`
+- `org.springframework.data.repository.query.Param`
+- `com.kinastudio.webapp.dominio.BloqueoHorario`
+
+package com.kinastudio.webapp.dominio.repositorios;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import com.kinastudio.webapp.dominio.BloqueoHorario;
+
+public interface BloqueoHorarioRepository extends JpaRepository<BloqueoHorario, Long> {
+
+    List<BloqueoHorario> findByFechaBetweenOrderByFechaAscHoraInicioAsc(LocalDate desde, LocalDate hasta);
+
+    List<BloqueoHorario> findByEsteticistaIdAndFechaBetweenOrderByFechaAscHoraInicioAsc(Long idEsteticista, LocalDate desde, LocalDate hasta);
+
+    /**
+ * Cuenta los bloqueos de la esteticista ese dia que se pisan con el horario [horaInicio, horaFin).
+ * Un bloqueo que termina justo cuando empieza el otro horario no se cuenta.
+ * /
+    @Query("""
+        select count(b) from BloqueoHorario b
+        where b.esteticista.id = :idEsteticista
+          and b.fecha = :fecha
+          and b.horaInicio < :horaFin
+          and b.horaFin > :horaInicio
+        """)
+    long contarSolapamientos(@Param("idEsteticista") Long idEsteticista,
+                             @Param("fecha") LocalDate fecha,
+                             @Param("horaInicio") LocalTime horaInicio,
+                             @Param("horaFin") LocalTime horaFin);
+}
+## src\main\java\com\kinastudio\webapp\dtos\BloqueoHorarioDto.java <a id="BloqueoHorarioDto_java"></a>
+
+### Dependencies
+
+- `java.time.LocalDate`
+- `java.time.LocalTime`
+- `com.kinastudio.webapp.dominio.BloqueoHorario`
+
+package com.kinastudio.webapp.dtos;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+
+import com.kinastudio.webapp.dominio.BloqueoHorario;
+
+public record BloqueoHorarioDto(
+        long id,
+        LocalDate fecha,
+        LocalTime horaInicio,
+        LocalTime horaFin,
+        Long idEsteticista,
+        String nombreEsteticista,
+        String motivo) {
+
+    public BloqueoHorarioDto(BloqueoHorario bloqueo) {
+        this(bloqueo.getId(),
+                bloqueo.getFecha(),
+                bloqueo.getHoraInicio(),
+                bloqueo.getHoraFin(),
+                bloqueo.getEsteticista().getId(),
+                bloqueo.getEsteticista().getNombreCompleto(),
+                bloqueo.getMotivo());
+    }
+}
+## src\main\java\com\kinastudio\webapp\dominio\Caja.java <a id="Caja_java"></a>
+
+### Dependencies
+
+- `java.math.BigDecimal`
+- `java.util.List`
+
+package com.kinastudio.webapp.dominio;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+public class Caja {
+    private BigDecimal total;
+    private List<Pago> pagos;
+
+    public Caja(BigDecimal total, List<Pago> pagos){
+        this.total = total;
+        this.pagos = pagos;
+    }
+}
+
 ## src\main\java\com\kinastudio\webapp\dominio\Cliente.java <a id="Cliente_java"></a>
 
 ### Dependencies
@@ -1094,59 +1699,57 @@ public class Cliente {
     // }
 }
 
-## src\main\java\com\kinastudio\webapp\dominio\excepciones\ClienteException.java <a id="ClienteException_java"></a>
-
-package com.kinastudio.webapp.dominio.excepciones;
-
-public class ClienteException extends Exception{
-    public ClienteException(String mensaje){
-        super(mensaje);
-    }
-}
-
-## src\main\java\com\kinastudio\webapp\dominio\repositorios\ClienteRepository.java <a id="ClienteRepository_java"></a>
-
-### Dependencies
-
-- `java.util.ArrayList`
-- `org.springframework.data.jpa.repository.JpaRepository`
-- `com.kinastudio.webapp.dominio.Cliente`
-
-package com.kinastudio.webapp.dominio.repositorios;
-
-import java.util.ArrayList;
-
-import org.springframework.data.jpa.repository.JpaRepository;
-
-import com.kinastudio.webapp.dominio.Cliente;
-
-public interface ClienteRepository extends JpaRepository<Cliente, Long> {
-    Cliente findByTelefono(String telefono);
-    ArrayList<Cliente> findByNombreCompletoContainingIgnoreCase(String nombre);
-
-    boolean existsByTelefono(String telefono);
-
-    boolean existsByTelefonoAndIdNot(String telefono, Long id);
-}
-## src\main\java\com\kinastudio\webapp\dominio\Caja.java <a id="Caja_java"></a>
+## src\main\java\com\kinastudio\webapp\dtos\ClienteDto.java <a id="ClienteDto_java"></a>
 
 ### Dependencies
 
 - `java.math.BigDecimal`
-- `java.util.List`
+- `com.kinastudio.webapp.dominio.Cliente`
 
-package com.kinastudio.webapp.dominio;
+package com.kinastudio.webapp.dtos;
 
 import java.math.BigDecimal;
-import java.util.List;
+import com.kinastudio.webapp.dominio.Cliente;
 
-public class Caja {
-    private BigDecimal total;
-    private List<Pago> pagos;
+public class ClienteDto {
+    private Long id;
+    private String nombreCompleto;
+    private String email;
+    private String telefono;
+    private String notas;
+    private BigDecimal saldoAFavor;
 
-    public Caja(BigDecimal total, List<Pago> pagos){
-        this.total = total;
-        this.pagos = pagos;
+    public ClienteDto(Cliente cliente) {
+        this.id = cliente.getId();
+        this.nombreCompleto = cliente.getNombreCompleto();
+        this.email = cliente.getEmail();
+        this.telefono = cliente.getTelefono();
+        this.notas = cliente.getNotas();
+        this.saldoAFavor = cliente.getSaldoAFavor();
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getNombreCompleto() {
+        return nombreCompleto;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public String getTelefono() {
+        return telefono;
+    }
+
+    public String getNotas() {
+        return notas;
+    }
+
+    public BigDecimal getSaldoAFavor() {
+        return saldoAFavor;
     }
 }
 
@@ -1204,6 +1807,27 @@ public class Comision {
 
 }
 
+## src\main\java\com\kinastudio\webapp\dominio\Categoria.java <a id="Categoria_java"></a>
+
+package com.kinastudio.webapp.dominio;
+
+public enum Categoria {
+    NAILS,
+    LASHES,
+    CEJAS,
+    LIMPIEZA
+}
+
+## src\main\java\com\kinastudio\webapp\dominio\excepciones\ClienteException.java <a id="ClienteException_java"></a>
+
+package com.kinastudio.webapp.dominio.excepciones;
+
+public class ClienteException extends Exception{
+    public ClienteException(String mensaje){
+        super(mensaje);
+    }
+}
+
 ## src\main\java\com\kinastudio\webapp\presentadores\Command.java <a id="Command_java"></a>
 
 package com.kinastudio.webapp.presentadores;
@@ -1244,219 +1868,30 @@ public class Command {
     }
 }
 
-## src\main\java\com\kinastudio\webapp\dominio\Categoria.java <a id="Categoria_java"></a>
-
-package com.kinastudio.webapp.dominio;
-
-public enum Categoria {
-    NAILS,
-    LASHES,
-    CEJAS,
-    LIMPIEZA
-}
-
-## src\main\java\com\kinastudio\webapp\presentadores\Commands.java <a id="Commands_java"></a>
+## src\main\java\com\kinastudio\webapp\dominio\repositorios\ClienteRepository.java <a id="ClienteRepository_java"></a>
 
 ### Dependencies
 
 - `java.util.ArrayList`
-- `java.util.Arrays`
-- `java.util.List`
-
-package com.kinastudio.webapp.presentadores;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
-/**
- * Contenedor de comandos que se envían al frontend.
- * Representa el contrato explícito: todo endpoint retorna un objeto Commands
- * que contiene una lista de Command.
- *
- * JSON serializado: { "commands": [{"id": "...", "parametro": ...}, ...] }
- */
-public class Commands {
-    private List<Command> commands;
-
-    private Commands(List<Command> commands) {
-        this.commands = new ArrayList<>(commands);
-    }
-
-    /**
-     * Crea un Commands con cero o más comandos iniciales
-     * @param commands Comandos iniciales (puede ser vacío)
-     * @return Nueva instancia de Commands
-     */
-    public static Commands create(Command... commands) {
-        return new Commands(Arrays.asList(commands));
-    }
-
-    /**
-     * Agrega un comando al conjunto
-     * @param command Comando a agregar
-     * @return Esta instancia (fluent API)
-     */
-    public Commands add(Command command) {
-        this.commands.add(command);
-        return this;
-    }
-
-    /**
-     * Agrega múltiples comandos al conjunto
-     * @param commands Comandos a agregar
-     * @return Esta instancia (fluent API)
-     */
-    public Commands add(Command... commands) {
-        this.commands.addAll(Arrays.asList(commands));
-        return this;
-    }
-
-    /**
-     * Obtiene la lista de comandos (para serialización JSON)
-     * @return Lista de comandos
-     */
-    public List<Command> getCommands() {
-        return commands;
-    }
-
-    public void setCommands(List<Command> commands) {
-        this.commands = commands;
-    }
-}
-
-## src\main\java\com\kinastudio\webapp\presentadores\ConexionNavegador.java <a id="ConexionNavegador_java"></a>
-
-### Dependencies
-
-- `org.springframework.beans.factory.annotation.Autowired`
-- `org.springframework.context.annotation.Scope`
-- `org.springframework.stereotype.Component`
-- `org.springframework.web.servlet.mvc.method.annotation.SseEmitter`
-- `tools.jackson.core.JacksonException`
-- `tools.jackson.databind.ObjectMapper`
-
-package com.kinastudio.webapp.presentadores;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Scope;
-import org.springframework.stereotype.Component;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.ObjectMapper;
-
-@Component
-@Scope("session")
-public class ConexionNavegador{
-
-    private final ObjectMapper objectMapper;
-
-    private SseEmitter conexionSSE;
-
-    ConexionNavegador(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
-    }
-
-    public void conectarSSE() {
-        if (conexionSSE != null) {
-            cerrarConexion();
-        }
-        long timeOut = 30 * 60 * 1000;
-        conexionSSE = new SseEmitter(timeOut);
-
-    }
-    public void cerrarConexion(){
-        try{
-            if(conexionSSE!=null){
-                conexionSSE.complete();
-                conexionSSE = null;
-            }
-        }catch(Exception e){}
-    }
-
-    public SseEmitter getConexionSSE() {
-        return conexionSSE;
-    }
-
-    public void enviarJSON(Object informacion) {
-        try {
-            String json = new ObjectMapper().writeValueAsString(informacion);
-            enviarMensaje(json);
-        } catch (JacksonException e) {
-            System.out.println("Error al convertir a JSON:" + e.getMessage());
-
-        }
-
-    }
-    public void enviarMensaje(String mensaje) {
-
-	if(conexionSSE==null) return;
-        try {
-	     	conexionSSE.send(mensaje);
-
-	} catch (Throwable e) {
-            System.out.println("Error al enviar mensaje:" + e.getMessage());
-            cerrarConexion();
-	}
-    }
-
-
-
-}
-## src\main\java\com\kinastudio\webapp\dtos\ClienteDto.java <a id="ClienteDto_java"></a>
-
-### Dependencies
-
-- `java.math.BigDecimal`
+- `org.springframework.data.jpa.repository.JpaRepository`
 - `com.kinastudio.webapp.dominio.Cliente`
 
-package com.kinastudio.webapp.dtos;
+package com.kinastudio.webapp.dominio.repositorios;
 
-import java.math.BigDecimal;
+import java.util.ArrayList;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
 import com.kinastudio.webapp.dominio.Cliente;
 
-public class ClienteDto {
-    private Long id;
-    private String nombreCompleto;
-    private String email;
-    private String telefono;
-    private String notas;
-    private BigDecimal saldoAFavor;
+public interface ClienteRepository extends JpaRepository<Cliente, Long> {
+    Cliente findByTelefono(String telefono);
+    ArrayList<Cliente> findByNombreCompletoContainingIgnoreCase(String nombre);
 
-    public ClienteDto(Cliente cliente) {
-        this.id = cliente.getId();
-        this.nombreCompleto = cliente.getNombreCompleto();
-        this.email = cliente.getEmail();
-        this.telefono = cliente.getTelefono();
-        this.notas = cliente.getNotas();
-        this.saldoAFavor = cliente.getSaldoAFavor();
-    }
+    boolean existsByTelefono(String telefono);
 
-    public Long getId() {
-        return id;
-    }
-
-    public String getNombreCompleto() {
-        return nombreCompleto;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public String getTelefono() {
-        return telefono;
-    }
-
-    public String getNotas() {
-        return notas;
-    }
-
-    public BigDecimal getSaldoAFavor() {
-        return saldoAFavor;
-    }
+    boolean existsByTelefonoAndIdNot(String telefono, Long id);
 }
-
 ## src\main\java\com\kinastudio\webapp\dominio\DestinoSenia.java <a id="DestinoSenia_java"></a>
 
 package com.kinastudio.webapp.dominio;
@@ -1468,6 +1903,123 @@ public enum DestinoSenia {
     RETENIDA,
     DEVUELTA
 }
+## src\main\java\com\kinastudio\webapp\dominio\Material.java <a id="Material_java"></a>
+
+### Dependencies
+
+- `java.math.BigDecimal`
+- `jakarta.persistence.Column`
+- `jakarta.persistence.Entity`
+- `jakarta.persistence.EnumType`
+- `jakarta.persistence.Enumerated`
+- `jakarta.persistence.GeneratedValue`
+- `jakarta.persistence.GenerationType`
+- `jakarta.persistence.Id`
+- `jakarta.persistence.Table`
+
+package com.kinastudio.webapp.dominio;
+import java.math.BigDecimal;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "materiales")
+public class Material {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private long id;
+
+    @Column (nullable = false, length = 100)
+    private String nombre;
+
+    @Column (nullable = false)
+    private int stock;
+
+    @Column (name = "precio_unitario", nullable = false, precision = 10, scale = 2)
+    private BigDecimal precioUnitario;
+
+    @Column (nullable = false, length = 100)
+    private String marca;
+
+    @Enumerated(EnumType.STRING)
+    @Column (nullable = false, length = 100)
+    private Categoria categoria;
+
+    @Column (nullable = false)
+    private int umbralMinimo;
+
+    protected Material() {
+    }
+
+    public Material(String nombre, int stock, BigDecimal precioUnitario, String marca, Categoria categoria, int umbralMinimo){
+        this.nombre = nombre;
+        this.stock = stock;
+        this.precioUnitario = precioUnitario;
+        this.marca = marca;
+        this.categoria = categoria;
+        this.umbralMinimo = umbralMinimo;
+    }
+
+    public long getId() {
+        return id;
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public int getStock() {
+        return stock;
+    }
+
+    public void setStock(int stock) {
+        this.stock = stock;
+    }
+
+    public BigDecimal getPrecioUnitario() {
+        return precioUnitario;
+    }
+
+    public void setPrecioUnitario(BigDecimal precioUnitario) {
+        this.precioUnitario = precioUnitario;
+    }
+
+    public String getMarca() {
+        return marca;
+    }
+
+    public void setMarca(String marca) {
+        this.marca = marca;
+    }
+
+    public Categoria getCategoria() {
+        return categoria;
+    }
+
+    public void setCategoria(Categoria categoria) {
+        this.categoria = categoria;
+    }
+
+    public int getUmbralMinimo() {
+        return umbralMinimo;
+    }
+
+    public void setUmbralMinimo(int umbralMinimo) {
+        this.umbralMinimo = umbralMinimo;
+    }
+}
+
 ## src\main\java\com\kinastudio\webapp\dominio\Fachada.java <a id="Fachada_java"></a>
 
 ### Dependencies
@@ -1624,6 +2176,10 @@ public class Fachada {
         return sistemaAgenda.cancelarTurno(id, devolverSenia);
     }
 
+    public Turno marcarNoAsistio(long id, DestinoSenia destinoSenia) throws TurnoException {
+        return sistemaAgenda.marcarNoAsistio(id, destinoSenia);
+    }
+
     public Pago modificarPago(Long id, MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago tipo) throws PagoException {
        return sistemaPago.modificarPago(id, metodoPago, monto, fechaPago, tipo);
     }
@@ -1640,188 +2196,6 @@ public class Fachada {
         sistemaAgenda.eliminarBloqueo(id, nombreUsuarioLogueado);
     }
 }
-## src\main\java\com\kinastudio\webapp\dominio\Material.java <a id="Material_java"></a>
-
-### Dependencies
-
-- `java.math.BigDecimal`
-- `jakarta.persistence.Column`
-- `jakarta.persistence.Entity`
-- `jakarta.persistence.EnumType`
-- `jakarta.persistence.Enumerated`
-- `jakarta.persistence.GeneratedValue`
-- `jakarta.persistence.GenerationType`
-- `jakarta.persistence.Id`
-- `jakarta.persistence.Table`
-
-package com.kinastudio.webapp.dominio;
-import java.math.BigDecimal;
-
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-
-@Entity
-@Table(name = "materiales")
-public class Material {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long id;
-
-    @Column (nullable = false, length = 100)
-    private String nombre;
-
-    @Column (nullable = false)
-    private int stock;
-
-    @Column (name = "precio_unitario", nullable = false, precision = 10, scale = 2)
-    private BigDecimal precioUnitario;
-
-    @Column (nullable = false, length = 100)
-    private String marca;
-
-    @Enumerated(EnumType.STRING)
-    @Column (nullable = false, length = 100)
-    private Categoria categoria;
-
-    @Column (nullable = false)
-    private int umbralMinimo;
-
-    protected Material() {
-    }
-
-    public Material(String nombre, int stock, BigDecimal precioUnitario, String marca, Categoria categoria, int umbralMinimo){
-        this.nombre = nombre;
-        this.stock = stock;
-        this.precioUnitario = precioUnitario;
-        this.marca = marca;
-        this.categoria = categoria;
-        this.umbralMinimo = umbralMinimo;
-    }
-
-    public long getId() {
-        return id;
-    }
-
-    public String getNombre() {
-        return nombre;
-    }
-
-    public void setNombre(String nombre) {
-        this.nombre = nombre;
-    }
-
-    public int getStock() {
-        return stock;
-    }
-
-    public void setStock(int stock) {
-        this.stock = stock;
-    }
-
-    public BigDecimal getPrecioUnitario() {
-        return precioUnitario;
-    }
-
-    public void setPrecioUnitario(BigDecimal precioUnitario) {
-        this.precioUnitario = precioUnitario;
-    }
-
-    public String getMarca() {
-        return marca;
-    }
-
-    public void setMarca(String marca) {
-        this.marca = marca;
-    }
-
-    public Categoria getCategoria() {
-        return categoria;
-    }
-
-    public void setCategoria(Categoria categoria) {
-        this.categoria = categoria;
-    }
-
-    public int getUmbralMinimo() {
-        return umbralMinimo;
-    }
-
-    public void setUmbralMinimo(int umbralMinimo) {
-        this.umbralMinimo = umbralMinimo;
-    }
-}
-
-## src\main\java\com\kinastudio\webapp\dominio\Estado.java <a id="Estado_java"></a>
-
-package com.kinastudio.webapp.dominio;
-
-public enum Estado {
-    SIN_CONFIRMAR,
-    CONFIRMADO,
-    REALIZADO,
-    NO_ASISTIO,
-    CANCELADO
-}
-
-## src\main\java\com\kinastudio\webapp\dominio\excepciones\MaterialException.java <a id="MaterialException_java"></a>
-
-package com.kinastudio.webapp.dominio.excepciones;
-
-public class MaterialException extends Exception {
-    public MaterialException(String mensaje) {
-        super(mensaje);
-    }
-}
-
-## src\main\java\com\kinastudio\webapp\dominio\repositorios\MaterialRepository.java <a id="MaterialRepository_java"></a>
-
-### Dependencies
-
-- `java.util.ArrayList`
-- `org.springframework.data.jpa.repository.JpaRepository`
-- `com.kinastudio.webapp.dominio.Categoria`
-- `com.kinastudio.webapp.dominio.Material`
-
-package com.kinastudio.webapp.dominio.repositorios;
-
-import java.util.ArrayList;
-
-import org.springframework.data.jpa.repository.JpaRepository;
-
-import com.kinastudio.webapp.dominio.Categoria;
-import com.kinastudio.webapp.dominio.Material;
-
-public interface MaterialRepository extends JpaRepository<Material, Long> {
-    Material findByNombreIgnoreCase(String nombre);
-
-    Material findByCategoria(Categoria categoria);
-
-    boolean existsByNombreIgnoreCase(String nombre);
-
-    ArrayList<Material> findByMarcaIgnoreCase(String marca);
-
-    boolean existsByMarcaIgnoreCase(String marca);
-
-    boolean existsByNombreIgnoreCaseAndMarcaIgnoreCase(String nombre, String marca);
-
-    boolean existsByNombreIgnoreCaseAndMarcaIgnoreCaseAndIdNot(String nombre, String marca, Long id);
-}
-## src\main\java\com\kinastudio\webapp\dominio\MetodoPago.java <a id="MetodoPago_java"></a>
-
-package com.kinastudio.webapp.dominio;
-
-public enum MetodoPago {
-    MERCADOPAGO,
-    TRANSFERENCIA,
-    EFECTIVO
-}
-
 ## src\main\java\com\kinastudio\webapp\dtos\MaterialDto.java <a id="MaterialDto_java"></a>
 
 ### Dependencies
@@ -1859,6 +2233,28 @@ public record MaterialDto(
                 material.getMarca(),
                 material.getCategoria(),
                 material.getUmbralMinimo());
+    }
+}
+
+## src\main\java\com\kinastudio\webapp\dominio\Estado.java <a id="Estado_java"></a>
+
+package com.kinastudio.webapp.dominio;
+
+public enum Estado {
+    SIN_CONFIRMAR,
+    CONFIRMADO,
+    REALIZADO,
+    NO_ASISTIO,
+    CANCELADO
+}
+
+## src\main\java\com\kinastudio\webapp\dominio\excepciones\MaterialException.java <a id="MaterialException_java"></a>
+
+package com.kinastudio.webapp.dominio.excepciones;
+
+public class MaterialException extends Exception {
+    public MaterialException(String mensaje) {
+        super(mensaje);
     }
 }
 
@@ -1973,6 +2369,171 @@ public class GlobalExceptionHandler {
     }
 
 }
+## src\main\java\com\kinastudio\webapp\presentadores\Commands.java <a id="Commands_java"></a>
+
+### Dependencies
+
+- `java.util.ArrayList`
+- `java.util.Arrays`
+- `java.util.List`
+
+package com.kinastudio.webapp.presentadores;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Contenedor de comandos que se envían al frontend.
+ * Representa el contrato explícito: todo endpoint retorna un objeto Commands
+ * que contiene una lista de Command.
+ *
+ * JSON serializado: { "commands": [{"id": "...", "parametro": ...}, ...] }
+ */
+public class Commands {
+    private List<Command> commands;
+
+    private Commands(List<Command> commands) {
+        this.commands = new ArrayList<>(commands);
+    }
+
+    /**
+     * Crea un Commands con cero o más comandos iniciales
+     * @param commands Comandos iniciales (puede ser vacío)
+     * @return Nueva instancia de Commands
+     */
+    public static Commands create(Command... commands) {
+        return new Commands(Arrays.asList(commands));
+    }
+
+    /**
+     * Agrega un comando al conjunto
+     * @param command Comando a agregar
+     * @return Esta instancia (fluent API)
+     */
+    public Commands add(Command command) {
+        this.commands.add(command);
+        return this;
+    }
+
+    /**
+     * Agrega múltiples comandos al conjunto
+     * @param commands Comandos a agregar
+     * @return Esta instancia (fluent API)
+     */
+    public Commands add(Command... commands) {
+        this.commands.addAll(Arrays.asList(commands));
+        return this;
+    }
+
+    /**
+     * Obtiene la lista de comandos (para serialización JSON)
+     * @return Lista de comandos
+     */
+    public List<Command> getCommands() {
+        return commands;
+    }
+
+    public void setCommands(List<Command> commands) {
+        this.commands = commands;
+    }
+}
+
+## src\main\java\com\kinastudio\webapp\presentadores\ConexionNavegador.java <a id="ConexionNavegador_java"></a>
+
+### Dependencies
+
+- `org.springframework.beans.factory.annotation.Autowired`
+- `org.springframework.context.annotation.Scope`
+- `org.springframework.stereotype.Component`
+- `org.springframework.web.servlet.mvc.method.annotation.SseEmitter`
+- `tools.jackson.core.JacksonException`
+- `tools.jackson.databind.ObjectMapper`
+
+package com.kinastudio.webapp.presentadores;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Scope;
+import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+
+@Component
+@Scope("session")
+public class ConexionNavegador{
+
+    private final ObjectMapper objectMapper;
+
+    private SseEmitter conexionSSE;
+
+    ConexionNavegador(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
+    }
+
+    public void conectarSSE() {
+        if (conexionSSE != null) {
+            cerrarConexion();
+        }
+        long timeOut = 30 * 60 * 1000;
+        conexionSSE = new SseEmitter(timeOut);
+
+    }
+    public void cerrarConexion(){
+        try{
+            if(conexionSSE!=null){
+                conexionSSE.complete();
+                conexionSSE = null;
+            }
+        }catch(Exception e){}
+    }
+
+    public SseEmitter getConexionSSE() {
+        return conexionSSE;
+    }
+
+    public void enviarJSON(Object informacion) {
+        try {
+            String json = new ObjectMapper().writeValueAsString(informacion);
+            enviarMensaje(json);
+        } catch (JacksonException e) {
+            System.out.println("Error al convertir a JSON:" + e.getMessage());
+
+        }
+
+    }
+    public void enviarMensaje(String mensaje) {
+
+	if(conexionSSE==null) return;
+        try {
+	     	conexionSSE.send(mensaje);
+
+	} catch (Throwable e) {
+            System.out.println("Error al enviar mensaje:" + e.getMessage());
+            cerrarConexion();
+	}
+    }
+
+
+
+}
+## src\main\java\com\kinastudio\webapp\dominio\repositorios\PagoRepository.java <a id="PagoRepository_java"></a>
+
+### Dependencies
+
+- `org.springframework.data.jpa.repository.JpaRepository`
+- `com.kinastudio.webapp.dominio.Pago`
+
+package com.kinastudio.webapp.dominio.repositorios;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.kinastudio.webapp.dominio.Pago;
+
+public interface PagoRepository extends JpaRepository<Pago, Long> {
+
+}
+
 ## src\main\java\com\kinastudio\webapp\dominio\Notificacion.java <a id="Notificacion_java"></a>
 
 ### Dependencies
@@ -1997,6 +2558,124 @@ public class Notificacion {
     }
 }
 
+## src\main\java\com\kinastudio\webapp\presentadores\PresentadorAgenda.java <a id="PresentadorAgenda_java"></a>
+
+### Dependencies
+
+- `java.time.LocalDate`
+- `java.time.LocalTime`
+- `java.util.List`
+- `org.springframework.format.annotation.DateTimeFormat`
+- `org.springframework.security.core.Authentication`
+- `org.springframework.web.bind.annotation.DeleteMapping`
+- `org.springframework.web.bind.annotation.GetMapping`
+- `org.springframework.web.bind.annotation.PathVariable`
+- `org.springframework.web.bind.annotation.PostMapping`
+- `org.springframework.web.bind.annotation.PutMapping`
+- `org.springframework.web.bind.annotation.RequestMapping`
+- `org.springframework.web.bind.annotation.RequestParam`
+- `org.springframework.web.bind.annotation.RestController`
+- `com.kinastudio.webapp.dominio.BloqueoHorario`
+- `com.kinastudio.webapp.dominio.DestinoSenia`
+- `com.kinastudio.webapp.dominio.Fachada`
+- `com.kinastudio.webapp.dominio.Turno`
+- `com.kinastudio.webapp.dominio.excepciones.ClienteException`
+- `com.kinastudio.webapp.dominio.excepciones.TurnoException`
+- `com.kinastudio.webapp.dtos.BloqueoHorarioDto`
+- `com.kinastudio.webapp.dtos.TurnoDto`
+
+package com.kinastudio.webapp.presentadores;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.kinastudio.webapp.dominio.BloqueoHorario;
+import com.kinastudio.webapp.dominio.DestinoSenia;
+import com.kinastudio.webapp.dominio.Fachada;
+import com.kinastudio.webapp.dominio.Turno;
+import com.kinastudio.webapp.dominio.excepciones.ClienteException;
+import com.kinastudio.webapp.dominio.excepciones.TurnoException;
+import com.kinastudio.webapp.dtos.BloqueoHorarioDto;
+import com.kinastudio.webapp.dtos.TurnoDto;
+
+@RestController
+@RequestMapping("/agenda")
+public class PresentadorAgenda {
+
+    private Fachada fachada;
+
+    public PresentadorAgenda(Fachada fachada) {
+        this.fachada = fachada;
+    }
+
+    @PostMapping("/turnos/crear")
+    public Commands crearTurno(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime hora, @RequestParam Long idEsteticista,
+        @RequestParam long idServicio, @RequestParam String telefonoCliente, @RequestParam(required = false) String nombreCliente, @RequestParam(required = false) String mailCliente,
+        @RequestParam(required = false) Integer duracionMin) throws TurnoException, ClienteException {
+        Turno nuevo = fachada.crearTurno(fecha, hora, idEsteticista, idServicio, nombreCliente, mailCliente, telefonoCliente, duracionMin);
+        return Commands.create(new Command("nuevoTurno", new TurnoDto(nuevo)));
+    }
+
+    @GetMapping("/turnos")
+    public Commands listarTurnos(Authentication auth, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+        @RequestParam(required = false) Long idEsteticista) throws TurnoException {
+        List<TurnoDto> turnos = fachada.listarTurnos(desde, hasta, idEsteticista, auth.getName()).stream().map(TurnoDto::new).toList();
+        return Commands.create(new Command("listarTurnos", turnos));
+    }
+
+    @PutMapping("/turnos/{id}")
+    public Commands modificarTurno(@PathVariable long id, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime hora,
+        @RequestParam Long idEsteticista, @RequestParam long idServicio,
+        @RequestParam(required = false) Integer duracionMin) throws TurnoException {
+        Turno turno = fachada.modificarTurno(id, fecha, hora, idEsteticista, idServicio, duracionMin);
+        return Commands.create(new Command("modificarTurno", new TurnoDto(turno)));
+    }
+
+    @PutMapping("/turnos/{id}/cancelar")
+    public Commands cancelarTurno(@PathVariable long id, @RequestParam(defaultValue = "false") boolean devolverSenia) throws TurnoException {
+        Turno turno = fachada.cancelarTurno(id, devolverSenia);
+        return Commands.create(new Command("cancelarTurno", new TurnoDto(turno)));
+    }
+
+    @PutMapping("/turnos/{id}/noasistio")
+    public Commands marcarNoAsistio(@PathVariable long id, @RequestParam(required = false) DestinoSenia destinoSenia) throws TurnoException {
+        Turno turno = fachada.marcarNoAsistio(id, destinoSenia);
+        return Commands.create(new Command("noAsistio", new TurnoDto(turno)));
+    }
+
+    @PostMapping("/bloqueos/crear")
+    public Commands crearBloqueo(Authentication auth, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime horaInicio, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime horaFin,
+        @RequestParam(required = false) Long idEsteticista, @RequestParam(required = false) String motivo) throws TurnoException {
+        BloqueoHorario nuevo = fachada.crearBloqueo(idEsteticista, fecha, horaInicio, horaFin, motivo, auth.getName());
+        return Commands.create(new Command("nuevoBloqueo", new BloqueoHorarioDto(nuevo)));
+    }
+
+    @GetMapping("/bloqueos")
+    public Commands listarBloqueos(Authentication auth, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+        @RequestParam(required = false) Long idEsteticista) throws TurnoException {
+        List<BloqueoHorarioDto> bloqueos = fachada.listarBloqueos(desde, hasta, idEsteticista, auth.getName()).stream().map(BloqueoHorarioDto::new).toList();
+        return Commands.create(new Command("listarBloqueos", bloqueos));
+    }
+
+    @DeleteMapping("/bloqueos/{id}")
+    public Commands eliminarBloqueo(Authentication auth, @PathVariable long id) throws TurnoException {
+        fachada.eliminarBloqueo(id, auth.getName());
+        return Commands.create(new Command("eliminarBloqueo", id));
+    }
+}
 ## src\main\java\com\kinastudio\webapp\dominio\Pago.java <a id="Pago_java"></a>
 
 ### Dependencies
@@ -2111,133 +2790,6 @@ public class Pago {
     }
 }
 
-## src\main\java\com\kinastudio\webapp\dominio\repositorios\PagoRepository.java <a id="PagoRepository_java"></a>
-
-### Dependencies
-
-- `org.springframework.data.jpa.repository.JpaRepository`
-- `com.kinastudio.webapp.dominio.Pago`
-
-package com.kinastudio.webapp.dominio.repositorios;
-
-import org.springframework.data.jpa.repository.JpaRepository;
-
-import com.kinastudio.webapp.dominio.Pago;
-
-public interface PagoRepository extends JpaRepository<Pago, Long> {
-
-}
-
-## src\main\java\com\kinastudio\webapp\presentadores\PresentadorAgenda.java <a id="PresentadorAgenda_java"></a>
-
-### Dependencies
-
-- `java.time.LocalDate`
-- `java.time.LocalTime`
-- `java.util.List`
-- `org.springframework.format.annotation.DateTimeFormat`
-- `org.springframework.security.core.Authentication`
-- `org.springframework.web.bind.annotation.DeleteMapping`
-- `org.springframework.web.bind.annotation.GetMapping`
-- `org.springframework.web.bind.annotation.PathVariable`
-- `org.springframework.web.bind.annotation.PostMapping`
-- `org.springframework.web.bind.annotation.PutMapping`
-- `org.springframework.web.bind.annotation.RequestMapping`
-- `org.springframework.web.bind.annotation.RequestParam`
-- `org.springframework.web.bind.annotation.RestController`
-- `com.kinastudio.webapp.dominio.BloqueoHorario`
-- `com.kinastudio.webapp.dominio.Fachada`
-- `com.kinastudio.webapp.dominio.Turno`
-- `com.kinastudio.webapp.dominio.excepciones.ClienteException`
-- `com.kinastudio.webapp.dominio.excepciones.TurnoException`
-- `com.kinastudio.webapp.dtos.BloqueoHorarioDto`
-- `com.kinastudio.webapp.dtos.TurnoDto`
-
-package com.kinastudio.webapp.presentadores;
-
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.util.List;
-
-import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import com.kinastudio.webapp.dominio.BloqueoHorario;
-import com.kinastudio.webapp.dominio.Fachada;
-import com.kinastudio.webapp.dominio.Turno;
-import com.kinastudio.webapp.dominio.excepciones.ClienteException;
-import com.kinastudio.webapp.dominio.excepciones.TurnoException;
-import com.kinastudio.webapp.dtos.BloqueoHorarioDto;
-import com.kinastudio.webapp.dtos.TurnoDto;
-
-@RestController
-@RequestMapping("/agenda")
-public class PresentadorAgenda {
-
-    private Fachada fachada;
-
-    public PresentadorAgenda(Fachada fachada) {
-        this.fachada = fachada;
-    }
-
-    @PostMapping("/turnos/crear")
-    public Commands crearTurno(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime hora, @RequestParam Long idEsteticista,
-        @RequestParam long idServicio, @RequestParam String telefonoCliente, @RequestParam(required = false) String nombreCliente, @RequestParam(required = false) String mailCliente,
-        @RequestParam(required = false) Integer duracionMin) throws TurnoException, ClienteException {
-        Turno nuevo = fachada.crearTurno(fecha, hora, idEsteticista, idServicio, nombreCliente, mailCliente, telefonoCliente, duracionMin);
-        return Commands.create(new Command("nuevoTurno", new TurnoDto(nuevo)));
-    }
-
-    @GetMapping("/turnos")
-    public Commands listarTurnos(Authentication auth, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
-        @RequestParam(required = false) Long idEsteticista) throws TurnoException {
-        List<TurnoDto> turnos = fachada.listarTurnos(desde, hasta, idEsteticista, auth.getName()).stream().map(TurnoDto::new).toList();
-        return Commands.create(new Command("listarTurnos", turnos));
-    }
-
-    @PutMapping("/turnos/{id}")
-    public Commands modificarTurno(@PathVariable long id, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime hora,
-        @RequestParam Long idEsteticista, @RequestParam long idServicio,
-        @RequestParam(required = false) Integer duracionMin) throws TurnoException {
-        Turno turno = fachada.modificarTurno(id, fecha, hora, idEsteticista, idServicio, duracionMin);
-        return Commands.create(new Command("modificarTurno", new TurnoDto(turno)));
-    }
-
-    @PutMapping("/turnos/{id}/cancelar")
-    public Commands cancelarTurno(@PathVariable long id, @RequestParam(defaultValue = "false") boolean devolverSenia) throws TurnoException {
-        Turno turno = fachada.cancelarTurno(id, devolverSenia);
-        return Commands.create(new Command("cancelarTurno", new TurnoDto(turno)));
-    }
-
-    @PostMapping("/bloqueos/crear")
-    public Commands crearBloqueo(Authentication auth, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
-        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime horaInicio, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime horaFin,
-        @RequestParam(required = false) Long idEsteticista, @RequestParam(required = false) String motivo) throws TurnoException {
-        BloqueoHorario nuevo = fachada.crearBloqueo(idEsteticista, fecha, horaInicio, horaFin, motivo, auth.getName());
-        return Commands.create(new Command("nuevoBloqueo", new BloqueoHorarioDto(nuevo)));
-    }
-
-    @GetMapping("/bloqueos")
-    public Commands listarBloqueos(Authentication auth, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
-        @RequestParam(required = false) Long idEsteticista) throws TurnoException {
-        List<BloqueoHorarioDto> bloqueos = fachada.listarBloqueos(desde, hasta, idEsteticista, auth.getName()).stream().map(BloqueoHorarioDto::new).toList();
-        return Commands.create(new Command("listarBloqueos", bloqueos));
-    }
-
-    @DeleteMapping("/bloqueos/{id}")
-    public Commands eliminarBloqueo(Authentication auth, @PathVariable long id) throws TurnoException {
-        fachada.eliminarBloqueo(id, auth.getName());
-        return Commands.create(new Command("eliminarBloqueo", id));
-    }
-}
 ## src\main\java\com\kinastudio\webapp\dtos\PagoDto.java <a id="PagoDto_java"></a>
 
 ### Dependencies
@@ -2269,27 +2821,34 @@ public class PagoDto {
 
 }
 
+## src\main\java\com\kinastudio\webapp\dominio\excepciones\PagoException.java <a id="PagoException_java"></a>
+
+package com.kinastudio.webapp.dominio.excepciones;
+
+public class PagoException extends Exception {
+    public PagoException(String message) {
+        super(message);
+    }
+}
+
 ## src\main\java\com\kinastudio\webapp\presentadores\PresentadorPago.java <a id="PresentadorPago_java"></a>
 
 ### Dependencies
 
 - `java.math.BigDecimal`
 - `java.time.LocalDateTime`
+- `org.springframework.format.annotation.DateTimeFormat`
 - `org.springframework.web.bind.annotation.PathVariable`
 - `org.springframework.web.bind.annotation.PostMapping`
 - `org.springframework.web.bind.annotation.PutMapping`
 - `org.springframework.web.bind.annotation.RequestMapping`
 - `org.springframework.web.bind.annotation.RequestParam`
 - `org.springframework.web.bind.annotation.RestController`
-- `com.kinastudio.webapp.dominio.Cliente`
 - `com.kinastudio.webapp.dominio.Pago`
 - `com.kinastudio.webapp.dominio.Fachada`
 - `com.kinastudio.webapp.dominio.MetodoPago`
 - `com.kinastudio.webapp.dominio.TipoPago`
-- `com.kinastudio.webapp.dominio.Turno`
-- `com.kinastudio.webapp.dominio.excepciones.ClienteException`
 - `com.kinastudio.webapp.dominio.excepciones.PagoException`
-- `com.kinastudio.webapp.dtos.ClienteDto`
 - `com.kinastudio.webapp.dtos.PagoDto`
 
 package com.kinastudio.webapp.presentadores;
@@ -2297,6 +2856,7 @@ package com.kinastudio.webapp.presentadores;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -2304,15 +2864,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.kinastudio.webapp.dominio.Cliente;
 import com.kinastudio.webapp.dominio.Pago;
 import com.kinastudio.webapp.dominio.Fachada;
 import com.kinastudio.webapp.dominio.MetodoPago;
 import com.kinastudio.webapp.dominio.TipoPago;
-import com.kinastudio.webapp.dominio.Turno;
-import com.kinastudio.webapp.dominio.excepciones.ClienteException;
 import com.kinastudio.webapp.dominio.excepciones.PagoException;
-import com.kinastudio.webapp.dtos.ClienteDto;
 import com.kinastudio.webapp.dtos.PagoDto;
 
 @RestController
@@ -2326,107 +2882,51 @@ public class PresentadorPago {
 
     @PostMapping("/registrarPago")
     public Commands registrarPago(@RequestParam MetodoPago metodoPago, @RequestParam BigDecimal monto,
-            @RequestParam LocalDateTime fechaPago, @RequestParam TipoPago tipo, @RequestParam Long idTurno) throws PagoException {
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fechaPago, @RequestParam TipoPago tipo, @RequestParam Long idTurno) throws PagoException {
         fachada.registrarPago( metodoPago, monto, fechaPago, tipo, idTurno);
         return Commands.create(new Command("pagoRegistrado", "El pago ha sido registrado exitosamente."));
     }
 
      @PutMapping("/{id}")
-    public PagoDto modificarPago(@PathVariable Long id, @RequestParam MetodoPago metodoPago, @RequestParam BigDecimal monto, @RequestParam LocalDateTime fechaPago, @RequestParam TipoPago tipo) throws PagoException {
+    public PagoDto modificarPago(@PathVariable Long id, @RequestParam MetodoPago metodoPago, @RequestParam BigDecimal monto, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fechaPago, @RequestParam TipoPago tipo) throws PagoException {
         Pago modificado = fachada.modificarPago(id, metodoPago, monto, fechaPago, tipo);
         return new PagoDto(modificado);
     }
 
 }
 
-## src\main\java\com\kinastudio\webapp\dominio\excepciones\PagoException.java <a id="PagoException_java"></a>
-
-package com.kinastudio.webapp.dominio.excepciones;
-
-public class PagoException extends Exception {
-    public PagoException(String message) {
-        super(message);
-    }
-}
-
-## src\main\java\com\kinastudio\webapp\presentadores\PresentadorCliente.java <a id="PresentadorCliente_java"></a>
+## src\main\java\com\kinastudio\webapp\dominio\repositorios\MaterialRepository.java <a id="MaterialRepository_java"></a>
 
 ### Dependencies
 
 - `java.util.ArrayList`
-- `java.util.List`
-- `org.springframework.web.bind.annotation.DeleteMapping`
-- `org.springframework.web.bind.annotation.GetMapping`
-- `org.springframework.web.bind.annotation.PathVariable`
-- `org.springframework.web.bind.annotation.PostMapping`
-- `org.springframework.web.bind.annotation.PutMapping`
-- `org.springframework.web.bind.annotation.RequestMapping`
-- `org.springframework.web.bind.annotation.RequestParam`
-- `org.springframework.web.bind.annotation.RestController`
-- `com.kinastudio.webapp.dominio.Cliente`
-- `com.kinastudio.webapp.dominio.Fachada`
-- `com.kinastudio.webapp.dominio.excepciones.ClienteException`
-- `com.kinastudio.webapp.dtos.ClienteDto`
+- `org.springframework.data.jpa.repository.JpaRepository`
+- `com.kinastudio.webapp.dominio.Categoria`
+- `com.kinastudio.webapp.dominio.Material`
 
-package com.kinastudio.webapp.presentadores;
+package com.kinastudio.webapp.dominio.repositorios;
 
 import java.util.ArrayList;
-import java.util.List;
 
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-import com.kinastudio.webapp.dominio.Cliente;
-import com.kinastudio.webapp.dominio.Fachada;
-import com.kinastudio.webapp.dominio.excepciones.ClienteException;
-import com.kinastudio.webapp.dtos.ClienteDto;
+import com.kinastudio.webapp.dominio.Categoria;
+import com.kinastudio.webapp.dominio.Material;
 
-@RestController
-@RequestMapping("/clientes")
-public class PresentadorCliente {
+public interface MaterialRepository extends JpaRepository<Material, Long> {
+    Material findByNombreIgnoreCase(String nombre);
 
-    private Fachada fachada;
+    Material findByCategoria(Categoria categoria);
 
-    public PresentadorCliente(Fachada fachada) {
-        this.fachada = fachada;
-    }
+    boolean existsByNombreIgnoreCase(String nombre);
 
-    @PostMapping("/crear")
-    public Commands crearCliente(@RequestParam String nombreCompleto, @RequestParam(required = false) String email, @RequestParam String telefono, @RequestParam(required = false) String notas) throws ClienteException {
-        Cliente nuevo = fachada.crearCliente(nombreCompleto, email, telefono, notas);
-        return Commands.create(new Command("nuevoCliente", new ClienteDto(nuevo)));
-    }
+    ArrayList<Material> findByMarcaIgnoreCase(String marca);
 
-    @GetMapping
-    public List<ClienteDto> listarClientes() throws ClienteException {
-        List<ClienteDto> clientes = new ArrayList<>();
-        for (Cliente cliente : fachada.listarClientes()) {
-            clientes.add(new ClienteDto(cliente));
-        }
-        return clientes;
-    }
+    boolean existsByMarcaIgnoreCase(String marca);
 
-    @GetMapping("/{id}")
-    public ClienteDto buscarCliente(@PathVariable Long id) throws ClienteException {
-        return new ClienteDto(fachada.buscarCliente(id));
-    }
+    boolean existsByNombreIgnoreCaseAndMarcaIgnoreCase(String nombre, String marca);
 
-    @PutMapping("/{id}")
-    public ClienteDto modificarCliente(@PathVariable Long id, @RequestParam String nombreCompleto, @RequestParam(required = false) String email, @RequestParam String telefono, @RequestParam(required = false) String notas) throws ClienteException {
-        Cliente modificado = fachada.modificarCliente(id, nombreCompleto, email, telefono, notas);
-        return new ClienteDto(modificado);
-    }
-
-    @DeleteMapping("/{id}")
-    public void eliminarCliente(@PathVariable Long id) throws ClienteException {
-        fachada.eliminarCliente(id);
-    }
+    boolean existsByNombreIgnoreCaseAndMarcaIgnoreCaseAndIdNot(String nombre, String marca, Long id);
 }
 ## src\main\java\com\kinastudio\webapp\presentadores\PresentadorAcceso.java <a id="PresentadorAcceso_java"></a>
 
@@ -2781,108 +3281,146 @@ public class Servicio {
         this.materiales = new ArrayList<>(materiales);
 }
 }
-## src\main\java\com\kinastudio\webapp\dominio\ServicioEmailSmtp.java <a id="ServicioEmailSmtp_java"></a>
+## src\main\java\com\kinastudio\webapp\config\SecurityConfig.java <a id="SecurityConfig_java"></a>
 
 ### Dependencies
 
-- `org.slf4j.Logger`
-- `org.slf4j.LoggerFactory`
-- `org.springframework.beans.factory.ObjectProvider`
-- `org.springframework.beans.factory.annotation.Value`
-- `org.springframework.mail.MailException`
-- `org.springframework.mail.SimpleMailMessage`
-- `org.springframework.mail.javamail.JavaMailSender`
-- `org.springframework.stereotype.Component`
+- `org.springframework.context.annotation.Bean`
+- `org.springframework.context.annotation.Configuration`
+- `org.springframework.http.HttpMethod`
+- `org.springframework.http.HttpStatus`
+- `org.springframework.security.config.Customizer`
+- `org.springframework.security.config.annotation.web.builders.HttpSecurity`
+- `org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder`
+- `org.springframework.security.crypto.password.PasswordEncoder`
+- `org.springframework.security.web.SecurityFilterChain`
+- `org.springframework.security.web.authentication.HttpStatusEntryPoint`
+
+package com.kinastudio.webapp.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+
+/**
+ * Seguridad de la API: un único login con usuario y contraseña (sesión con cookie).
+ * 
+ * - POST /acceso/login inicia sesión (campos: nombreUsuario y password)
+ * - POST /acceso/logout cierra sesión
+ * - GET /acceso/csrf entrega el token CSRF que el front envía en las peticiones que modifican datos
+ * - GET /acceso/yo devuelve el usuario con sesión iniciada
+ * 
+ * Permisos:
+ * - Sin sesión solo se puede usar el login, el token CSRF y la recuperación de contraseña.
+ * - Solo el administrador puede registrar esteticistas, gestionar clientes (/clientes/**)
+ * y gestionar materiales (/studio/**).
+ * - El resto de los endpoints pide sesión iniciada, con cualquier rol.
+ * 
+ * La protección CSRF está activa (es el comportamiento por defecto de Spring Security).
+ * /
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http
+            .cors(Customizer.withDefaults())
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/error", "/acceso/csrf", "/acceso/recuperarPassword", "/acceso/restablecerPassword").permitAll()
+                .requestMatchers("/acceso/registroEsteticista").hasRole("ADMINISTRADOR")
+                .requestMatchers("/clientes", "/clientes/**").hasRole("ADMINISTRADOR")
+                .requestMatchers("/studio", "/studio/**").hasRole("ADMINISTRADOR")
+                .requestMatchers("/pagos", "/pagos/**").hasRole("ADMINISTRADOR")
+                .requestMatchers("/agenda/bloqueos", "/agenda/bloqueos/**").authenticated()
+                .requestMatchers("/agenda/turnos/crear").hasRole("ADMINISTRADOR")
+                .requestMatchers(HttpMethod.POST, "/agenda/**").hasRole("ADMINISTRADOR")
+                .requestMatchers(HttpMethod.PUT, "/agenda/**").hasRole("ADMINISTRADOR")
+                .anyRequest().authenticated())
+            .formLogin(form -> form
+                .loginProcessingUrl("/acceso/login")
+                .usernameParameter("nombreUsuario")
+                .passwordParameter("password")
+                .successHandler((request, response, authentication) ->
+                    response.setStatus(HttpStatus.OK.value()))
+                .failureHandler((request, response, exception) -> {
+                    response.setStatus(HttpStatus.UNAUTHORIZED.value());
+                    response.setContentType("text/plain;charset=UTF-8");
+                    response.getWriter().write("Usuario o contraseña incorrectos.");
+                })
+                .permitAll())
+            .logout(logout -> logout
+                .logoutUrl("/acceso/logout")
+                .logoutSuccessHandler((request, response, authentication) ->
+                    response.setStatus(HttpStatus.OK.value())))
+            // Sin sesión se responde 401 en lugar de redirigir a una página de login
+            .exceptionHandling(errores -> errores
+                .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
+        return http.build();
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+}
+## src\main\java\com\kinastudio\webapp\dominio\ServicioEmail.java <a id="ServicioEmail_java"></a>
 
 package com.kinastudio.webapp.dominio;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.stereotype.Component;
-
-/**
- * Envía los mails por SMTP (Brevo). Si no hay usuario SMTP configurado (KINA_MAIL_USER vacía),
- * escribe el enlace en el log para poder probar el flujo en desarrollo sin mandar mails.
- * /
-@Component
-public class ServicioEmailSmtp implements ServicioEmail {
-
-    private static final Logger LOG = LoggerFactory.getLogger(ServicioEmailSmtp.class);
-    private static final String ASUNTO = "Kina Studio - Restablecer contraseña";
-
-    private final ObjectProvider<JavaMailSender> mailSender;
-    private final String remitente;
-    private final String urlFront;
-    private final String usuarioSmtp;
-
-    public ServicioEmailSmtp(ObjectProvider<JavaMailSender> mailSender,
-            @Value("${kina.mail.remitente:}") String remitente,
-            @Value("${kina.front.url:http://localhost:5173}") String urlFront,
-            @Value("${spring.mail.username:}") String usuarioSmtp) {
-        this.mailSender = mailSender;
-        this.remitente = remitente;
-        this.urlFront = quitarBarrasFinales(urlFront);
-        this.usuarioSmtp = usuarioSmtp;
-    }
-
-    @Override
-    public void enviarRecuperacion(String destinatario, String nombreCompleto, String token) {
-        String enlace = this.urlFront + "/?token=" + token;
-        JavaMailSender sender = this.mailSender.getIfAvailable();
-
-        if (sender == null || this.usuarioSmtp.isBlank()) {
-            LOG.warn("SMTP sin configurar: no se envió el mail. Enlace de recuperación para {}: {}",
-                    destinatario, enlace);
-            return;
-        }
-
-        SimpleMailMessage mensaje = new SimpleMailMessage();
-        if (!this.remitente.isBlank()) {
-            mensaje.setFrom(this.remitente);
-        }
-        mensaje.setTo(destinatario);
-        mensaje.setSubject(ASUNTO);
-        mensaje.setText("Hola " + nombreCompleto + ",\n\n"
-                + "Recibimos un pedido para restablecer la contraseña de tu cuenta de Kina Studio.\n"
-                + "Para elegir una contraseña nueva ingresá al siguiente enlace (vale 30 minutos):\n\n"
-                + enlace + "\n\n"
-                + "Si no fuiste vos, ignorá este mensaje: tu contraseña no se modifica.");
-        try {
-            sender.send(mensaje);
-        } catch (MailException e) {
-            LOG.error("No se pudo enviar el mail de recuperación a {}: {}", destinatario, e.getMessage());
-        }
-    }
-
-    private static String quitarBarrasFinales(String url) {
-        String limpia = url;
-        while (limpia.endsWith("/")) {
-            limpia = limpia.substring(0, limpia.length() - 1);
-        }
-        return limpia;
-    }
+public interface ServicioEmail {
+    void enviarRecuperacion(String destinatario, String nombreCompleto, String token);
 }
-## src\main\java\com\kinastudio\webapp\dominio\repositorios\ServicioRepository.java <a id="ServicioRepository_java"></a>
+## src\main\java\com\kinastudio\webapp\dtos\ServicioDto.java <a id="ServicioDto_java"></a>
 
 ### Dependencies
 
-- `org.springframework.data.jpa.repository.JpaRepository`
+- `java.math.BigDecimal`
+- `java.util.List`
 - `com.kinastudio.webapp.dominio.Servicio`
 
-package com.kinastudio.webapp.dominio.repositorios;
+package com.kinastudio.webapp.dtos;
 
-import org.springframework.data.jpa.repository.JpaRepository;
+import java.math.BigDecimal;
+import java.util.List;
 
 import com.kinastudio.webapp.dominio.Servicio;
 
-public interface ServicioRepository extends JpaRepository<Servicio, Long> {
+public record ServicioDto(
+        long id,
+        String nombre,
+        int tiempoEstimado,
+        BigDecimal precioBase,
+        List<UsuarioDto> esteticistasHabilitadas,
+        List<MaterialDto> materiales) {
 
-}
+    public ServicioDto(Servicio servicio) {
+        this(servicio.getId(),
+                servicio.getNombre(),
+                servicio.getTiempoEstimado(),
+                servicio.getPrecioBase(),
+                servicio.getEsteticistasHabilitadas().stream().map(UsuarioDto::new).toList(),
+                servicio.getMateriales().stream().map(MaterialDto::new).toList());
+    }
+
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public int getTiempoEstimado() {
+        return tiempoEstimado;
+    }
+
+
+    }
+
 ## src\main\java\com\kinastudio\webapp\dominio\SistemaAcceso.java <a id="SistemaAcceso_java"></a>
 
 ### Dependencies
@@ -3131,22 +3669,6 @@ public class SistemaAcceso {
     }
 
 }
-## src\main\java\com\kinastudio\webapp\dominio\ServicioEmail.java <a id="ServicioEmail_java"></a>
-
-package com.kinastudio.webapp.dominio;
-
-public interface ServicioEmail {
-    void enviarRecuperacion(String destinatario, String nombreCompleto, String token);
-}
-## src\main\java\com\kinastudio\webapp\dominio\excepciones\ServicioException.java <a id="ServicioException_java"></a>
-
-package com.kinastudio.webapp.dominio.excepciones;
-
-public class ServicioException extends Exception{
-    public ServicioException(String mensaje){
-        super(mensaje);
-    }
-}
 ## src\main\java\com\kinastudio\webapp\dominio\SistemaStudio.java <a id="SistemaStudio_java"></a>
 
 ### Dependencies
@@ -3374,13 +3896,107 @@ public class SistemaStudio {
         return servicioRepository.findAll();
     }
 }
+## src\main\java\com\kinastudio\webapp\dominio\excepciones\ServicioException.java <a id="ServicioException_java"></a>
+
+package com.kinastudio.webapp.dominio.excepciones;
+
+public class ServicioException extends Exception{
+    public ServicioException(String mensaje){
+        super(mensaje);
+    }
+}
+## src\main\java\com\kinastudio\webapp\dominio\ServicioEmailSmtp.java <a id="ServicioEmailSmtp_java"></a>
+
+### Dependencies
+
+- `org.slf4j.Logger`
+- `org.slf4j.LoggerFactory`
+- `org.springframework.beans.factory.ObjectProvider`
+- `org.springframework.beans.factory.annotation.Value`
+- `org.springframework.mail.MailException`
+- `org.springframework.mail.SimpleMailMessage`
+- `org.springframework.mail.javamail.JavaMailSender`
+- `org.springframework.stereotype.Component`
+
+package com.kinastudio.webapp.dominio;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.stereotype.Component;
+
+/**
+ * Envía los mails por SMTP (Brevo). Si no hay usuario SMTP configurado (KINA_MAIL_USER vacía),
+ * escribe el enlace en el log para poder probar el flujo en desarrollo sin mandar mails.
+ * /
+@Component
+public class ServicioEmailSmtp implements ServicioEmail {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ServicioEmailSmtp.class);
+    private static final String ASUNTO = "Kina Studio - Restablecer contraseña";
+
+    private final ObjectProvider<JavaMailSender> mailSender;
+    private final String remitente;
+    private final String urlFront;
+    private final String usuarioSmtp;
+
+    public ServicioEmailSmtp(ObjectProvider<JavaMailSender> mailSender,
+            @Value("${kina.mail.remitente:}") String remitente,
+            @Value("${kina.front.url:http://localhost:5173}") String urlFront,
+            @Value("${spring.mail.username:}") String usuarioSmtp) {
+        this.mailSender = mailSender;
+        this.remitente = remitente;
+        this.urlFront = quitarBarrasFinales(urlFront);
+        this.usuarioSmtp = usuarioSmtp;
+    }
+
+    @Override
+    public void enviarRecuperacion(String destinatario, String nombreCompleto, String token) {
+        String enlace = this.urlFront + "/?token=" + token;
+        JavaMailSender sender = this.mailSender.getIfAvailable();
+
+        if (sender == null || this.usuarioSmtp.isBlank()) {
+            LOG.warn("SMTP sin configurar: no se envió el mail. Enlace de recuperación para {}: {}",
+                    destinatario, enlace);
+            return;
+        }
+
+        SimpleMailMessage mensaje = new SimpleMailMessage();
+        if (!this.remitente.isBlank()) {
+            mensaje.setFrom(this.remitente);
+        }
+        mensaje.setTo(destinatario);
+        mensaje.setSubject(ASUNTO);
+        mensaje.setText("Hola " + nombreCompleto + ",\n\n"
+                + "Recibimos un pedido para restablecer la contraseña de tu cuenta de Kina Studio.\n"
+                + "Para elegir una contraseña nueva ingresá al siguiente enlace (vale 30 minutos):\n\n"
+                + enlace + "\n\n"
+                + "Si no fuiste vos, ignorá este mensaje: tu contraseña no se modifica.");
+        try {
+            sender.send(mensaje);
+        } catch (MailException e) {
+            LOG.error("No se pudo enviar el mail de recuperación a {}: {}", destinatario, e.getMessage());
+        }
+    }
+
+    private static String quitarBarrasFinales(String url) {
+        String limpia = url;
+        while (limpia.endsWith("/")) {
+            limpia = limpia.substring(0, limpia.length() - 1);
+        }
+        return limpia;
+    }
+}
 ## src\main\java\com\kinastudio\webapp\dominio\SistemaPago.java <a id="SistemaPago_java"></a>
 
 ### Dependencies
 
 - `java.math.BigDecimal`
 - `java.time.LocalDateTime`
-- `java.util.Optional`
 - `org.springframework.stereotype.Service`
 - `org.springframework.transaction.annotation.Transactional`
 - `com.kinastudio.webapp.dominio.excepciones.PagoException`
@@ -3393,7 +4009,6 @@ package com.kinastudio.webapp.dominio;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -3420,8 +4035,8 @@ public class SistemaPago {
                           LocalDateTime fechaPago, TipoPago tipo) throws PagoException {
         Turno turno = turnoRepository.findById(idTurno)
             .orElseThrow(() -> new PagoException("Turno no encontrado"));
-        Pago pago = new Pago(metodoPago, monto, fechaPago, tipo);
-        turno.getPagos().add(pago);
+        // las reglas de estado y de montos viven en Turno (el mismo criterio que usa SistemaAgenda)
+        Pago pago = turno.registrarPago(metodoPago, monto, fechaPago, tipo, LocalDateTime.now());
         turnoRepository.save(turno);
     return pago;
     }
@@ -3438,207 +4053,29 @@ public class SistemaPago {
     }
 
 
-
-
-## src\main\java\com\kinastudio\webapp\dtos\ServicioDto.java <a id="ServicioDto_java"></a>
+## src\main\java\com\kinastudio\webapp\dominio\repositorios\ServicioRepository.java <a id="ServicioRepository_java"></a>
 
 ### Dependencies
 
-- `java.math.BigDecimal`
-- `java.util.List`
+- `org.springframework.data.jpa.repository.JpaRepository`
 - `com.kinastudio.webapp.dominio.Servicio`
 
-package com.kinastudio.webapp.dtos;
+package com.kinastudio.webapp.dominio.repositorios;
 
-import java.math.BigDecimal;
-import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.kinastudio.webapp.dominio.Servicio;
 
-public record ServicioDto(
-        long id,
-        String nombre,
-        int tiempoEstimado,
-        BigDecimal precioBase,
-        List<UsuarioDto> esteticistasHabilitadas,
-        List<MaterialDto> materiales) {
+public interface ServicioRepository extends JpaRepository<Servicio, Long> {
 
-    public ServicioDto(Servicio servicio) {
-        this(servicio.getId(),
-                servicio.getNombre(),
-                servicio.getTiempoEstimado(),
-                servicio.getPrecioBase(),
-                servicio.getEsteticistasHabilitadas().stream().map(UsuarioDto::new).toList(),
-                servicio.getMateriales().stream().map(MaterialDto::new).toList());
-    }
-
-
-    public String getNombre() {
-        return nombre;
-    }
-
-    public int getTiempoEstimado() {
-        return tiempoEstimado;
-    }
-
-
-    }
-
-## src\main\java\com\kinastudio\webapp\config\SecurityConfig.java <a id="SecurityConfig_java"></a>
-
-### Dependencies
-
-- `org.springframework.context.annotation.Bean`
-- `org.springframework.context.annotation.Configuration`
-- `org.springframework.http.HttpMethod`
-- `org.springframework.http.HttpStatus`
-- `org.springframework.security.config.Customizer`
-- `org.springframework.security.config.annotation.web.builders.HttpSecurity`
-- `org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder`
-- `org.springframework.security.crypto.password.PasswordEncoder`
-- `org.springframework.security.web.SecurityFilterChain`
-- `org.springframework.security.web.authentication.HttpStatusEntryPoint`
-
-package com.kinastudio.webapp.config;
-
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
-
-/**
- * Seguridad de la API: un único login con usuario y contraseña (sesión con cookie).
- * 
- * - POST /acceso/login inicia sesión (campos: nombreUsuario y password)
- * - POST /acceso/logout cierra sesión
- * - GET /acceso/csrf entrega el token CSRF que el front envía en las peticiones que modifican datos
- * - GET /acceso/yo devuelve el usuario con sesión iniciada
- * 
- * Permisos:
- * - Sin sesión solo se puede usar el login, el token CSRF y la recuperación de contraseña.
- * - Solo el administrador puede registrar esteticistas, gestionar clientes (/clientes/**)
- * y gestionar materiales (/studio/**).
- * - El resto de los endpoints pide sesión iniciada, con cualquier rol.
- * 
- * La protección CSRF está activa (es el comportamiento por defecto de Spring Security).
- * /
-@Configuration
-public class SecurityConfig {
-
-    @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        http
-            .cors(Customizer.withDefaults())
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/error", "/acceso/csrf", "/acceso/recuperarPassword", "/acceso/restablecerPassword").permitAll()
-                .requestMatchers("/acceso/registroEsteticista").hasRole("ADMINISTRADOR")
-                .requestMatchers("/clientes", "/clientes/**").hasRole("ADMINISTRADOR")
-                .requestMatchers("/studio", "/studio/**").hasRole("ADMINISTRADOR")
-                .requestMatchers("/agenda/bloqueos", "/agenda/bloqueos/**").authenticated()
-                .requestMatchers("/agenda/turnos/crear").hasRole("ADMINISTRADOR")
-                .requestMatchers(HttpMethod.POST, "/agenda/**").hasRole("ADMINISTRADOR")
-                .requestMatchers(HttpMethod.PUT, "/agenda/**").hasRole("ADMINISTRADOR")
-                .anyRequest().authenticated())
-            .formLogin(form -> form
-                .loginProcessingUrl("/acceso/login")
-                .usernameParameter("nombreUsuario")
-                .passwordParameter("password")
-                .successHandler((request, response, authentication) ->
-                    response.setStatus(HttpStatus.OK.value()))
-                .failureHandler((request, response, exception) -> {
-                    response.setStatus(HttpStatus.UNAUTHORIZED.value());
-                    response.setContentType("text/plain;charset=UTF-8");
-                    response.getWriter().write("Usuario o contraseña incorrectos.");
-                })
-                .permitAll())
-            .logout(logout -> logout
-                .logoutUrl("/acceso/logout")
-                .logoutSuccessHandler((request, response, authentication) ->
-                    response.setStatus(HttpStatus.OK.value())))
-            // Sin sesión se responde 401 en lugar de redirigir a una página de login
-            .exceptionHandling(errores -> errores
-                .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
-        return http.build();
-    }
-
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
 }
-## src\main\java\com\kinastudio\webapp\dominio\TipoPago.java <a id="TipoPago_java"></a>
+## src\main\java\com\kinastudio\webapp\dominio\TipoUsuario.java <a id="TipoUsuario_java"></a>
 
 package com.kinastudio.webapp.dominio;
 
-public enum TipoPago{
-    SENA,
-    SALDO
-}
-## src\main\java\com\kinastudio\webapp\dtos\TurnoDto.java <a id="TurnoDto_java"></a>
-
-### Dependencies
-
-- `java.math.BigDecimal`
-- `java.time.LocalDate`
-- `java.time.LocalDateTime`
-- `java.time.LocalTime`
-- `com.kinastudio.webapp.dominio.DestinoSenia`
-- `com.kinastudio.webapp.dominio.Estado`
-- `com.kinastudio.webapp.dominio.Turno`
-
-package com.kinastudio.webapp.dtos;
-
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-
-import com.kinastudio.webapp.dominio.DestinoSenia;
-import com.kinastudio.webapp.dominio.Estado;
-import com.kinastudio.webapp.dominio.Turno;
-
-public record TurnoDto(
-        long id,
-        LocalDate fecha,
-        LocalTime hora,
-        LocalTime horaFin,
-        Estado estado,
-        DestinoSenia destinoSenia,
-        BigDecimal precioFinal,
-        Long idEsteticista,
-        String nombreEsteticista,
-        long idServicio,
-        String nombreServicio,
-        Long idCliente,
-        String telefonoCliente,
-        String nombreCliente,
-        String mailCliente,
-        LocalDateTime fechaVencimientoSenia) {
-
-    public TurnoDto(Turno turno) {
-        this(turno.getId(),
-                turno.getFecha(),
-                turno.getHora(),
-                turno.getHoraFin(),
-                turno.getEstado(),
-                turno.getDestinoSenia(),
-                turno.getPrecioFinal(),
-                turno.getEsteticista().getId(),
-                turno.getEsteticista().getNombreCompleto(),
-                turno.getServicio().getId(),
-                turno.getServicio().getNombre(),
-                turno.getCliente() != null ? turno.getCliente().getId() : null,
-                turno.getTelefonoCliente(),
-                turno.getNombreCliente(),
-                turno.getMailCliente(),
-                turno.getFechaVencimientoSenia());
-    }
+public enum TipoUsuario{
+    ADMINISTRADOR,
+    ESTETICISTA
 }
 ## src\main\java\com\kinastudio\webapp\dominio\Telefonos.java <a id="Telefonos_java"></a>
 
@@ -3723,240 +4160,6 @@ public final class Telefonos {
         return digitos.toString();
     }
 }
-## src\main\java\com\kinastudio\webapp\dominio\Turno.java <a id="Turno_java"></a>
-
-### Dependencies
-
-- `java.math.BigDecimal`
-- `java.time.LocalDate`
-- `java.time.LocalDateTime`
-- `java.time.LocalTime`
-- `java.util.ArrayList`
-- `java.util.List`
-- `jakarta.persistence.CascadeType`
-- `jakarta.persistence.Column`
-- `jakarta.persistence.Entity`
-- `jakarta.persistence.EnumType`
-- `jakarta.persistence.Enumerated`
-- `jakarta.persistence.GeneratedValue`
-- `jakarta.persistence.GenerationType`
-- `jakarta.persistence.Id`
-- `jakarta.persistence.JoinColumn`
-- `jakarta.persistence.ManyToOne`
-- `jakarta.persistence.OneToMany`
-- `jakarta.persistence.Table`
-
-package com.kinastudio.webapp.dominio;
-
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.List;
-
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.Table;
-
-@Entity
-@Table(name = "turno")
-public class Turno {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long id;
-
-    @Column(name = "fecha", nullable = false)
-    private LocalDate fecha;
-
-    @Column(name = "hora", nullable = false)
-    private LocalTime hora;
-
-    @OneToMany(cascade = CascadeType.ALL)
-    @JoinColumn(name = "id_turno")
-    private List<Pago> pagos = new ArrayList<>();
-
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "id_esteticista", nullable = false)
-    private Usuario esteticista;
-
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "id_servicio", nullable = false)
-    private Servicio servicio;
-
-    @Column(name = "precio_final", nullable = false, precision = 10, scale = 2)
-    private BigDecimal precioFinal;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "estado", nullable = false)
-    private Estado estado;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "destino_senia")
-    private DestinoSenia destinoSenia;
-
-    @ManyToOne
-    @JoinColumn(name = "id_cliente")
-    private Cliente cliente;
-
-    @Column(name = "nombre_cliente", nullable = false)
-    private String nombreCliente;
-
-    @Column(name = "mail_cliente", nullable = false)
-    private String mailCliente;
-
-    @Column(name = "telefono_cliente", nullable = false)
-    private String telefonoCliente;
-
-    @Column(name = "fecha_vencimiento_senia", nullable = false)
-    private LocalDateTime fechaVencimientoSenia;
-
-    @Column(name = "hora_fin", nullable = false)
-    private LocalTime horaFin;
-
-    protected Turno() {
-    }
-
-    public Turno(LocalDate fecha, LocalTime hora, Usuario esteticista, Servicio servicio, BigDecimal precioFinal,
-            Cliente cliente, String nombreCliente, String mailCliente, String telefonoCliente,
-            LocalDateTime fechaVencimientoSenia, LocalTime horaFin) {
-        this.fecha = fecha;
-        this.hora = hora;
-        this.esteticista = esteticista;
-        this.servicio = servicio;
-        this.precioFinal = precioFinal;
-        this.cliente = cliente;
-        this.nombreCliente = nombreCliente;
-        this.mailCliente = mailCliente;
-        this.telefonoCliente = telefonoCliente;
-        this.fechaVencimientoSenia = fechaVencimientoSenia;
-        this.horaFin = horaFin;
-        this.estado = Estado.SIN_CONFIRMAR;
-    }
-
-    public long getId() {
-        return id;
-    }
-
-    public LocalDate getFecha() {
-        return fecha;
-    }
-
-    public void setFecha(LocalDate fecha) {
-        this.fecha = fecha;
-    }
-
-    public LocalTime getHora() {
-        return hora;
-    }
-
-    public void setHora(LocalTime hora) {
-        this.hora = hora;
-    }
-
-    public List<Pago> getPagos() {
-        return pagos;
-    }
-
-    public Usuario getEsteticista() {
-        return esteticista;
-    }
-
-    public void setEsteticista(Usuario esteticista) {
-        this.esteticista = esteticista;
-    }
-
-    public Servicio getServicio() {
-        return servicio;
-    }
-
-    public void setServicio(Servicio servicio) {
-        this.servicio = servicio;
-    }
-
-    public BigDecimal getPrecioFinal() {
-        return precioFinal;
-    }
-
-    public void setPrecioFinal(BigDecimal precioFinal) {
-        this.precioFinal = precioFinal;
-    }
-
-    public Estado getEstado() {
-        return estado;
-    }
-
-    public void setEstado(Estado estado) {
-        this.estado = estado;
-    }
-
-    public DestinoSenia getDestinoSenia() {
-        return destinoSenia;
-    }
-
-    public void setDestinoSenia(DestinoSenia destinoSenia) {
-        this.destinoSenia = destinoSenia;
-    }
-
-    public Cliente getCliente() {
-        return cliente;
-    }
-
-    public void setCliente(Cliente cliente) {
-        this.cliente = cliente;
-    }
-
-    public String getNombreCliente() {
-        return nombreCliente;
-    }
-
-    public void setNombreCliente(String nombreCliente) {
-        this.nombreCliente = nombreCliente;
-    }
-
-    public String getMailCliente() {
-        return mailCliente;
-    }
-
-    public void setMailCliente(String mailCliente) {
-        this.mailCliente = mailCliente;
-    }
-
-    public String getTelefonoCliente() {
-        return telefonoCliente;
-    }
-
-    public void setTelefonoCliente(String telefonoCliente) {
-        this.telefonoCliente = telefonoCliente;
-    }
-
-    public LocalDateTime getFechaVencimientoSenia() {
-        return fechaVencimientoSenia;
-    }
-
-    public void setFechaVencimientoSenia(LocalDateTime fechaVencimientoSenia) {
-        this.fechaVencimientoSenia = fechaVencimientoSenia;
-    }
-
-    public LocalTime getHoraFin() {
-        return horaFin;
-    }
-
-    public void setHoraFin(LocalTime horaFin) {
-        this.horaFin = horaFin;
-    }
-}
-
 ## src\main\java\com\kinastudio\webapp\dominio\repositorios\TurnoRepository.java <a id="TurnoRepository_java"></a>
 
 ### Dependencies
@@ -3987,6 +4190,8 @@ import com.kinastudio.webapp.dominio.Turno;
 
 public interface TurnoRepository extends JpaRepository<Turno, Long>{
     List<Turno> findByEstadoAndFechaVencimientoSeniaBefore(Estado estado, LocalDateTime fecha);
+
+    List<Turno> findByEstadoAndFechaLessThanEqual(Estado estado, LocalDate fecha);
 
     List<Turno> findByFechaBetweenOrderByFechaAscHoraAsc(LocalDate desde, LocalDate hasta);
 
@@ -4036,14 +4241,13 @@ public interface TurnoRepository extends JpaRepository<Turno, Long>{
                                       @Param("estadoExcluido") Estado estadoExcluido,
                                       @Param("idExcluido") long idExcluido);
 }
-
-## src\main\java\com\kinastudio\webapp\dominio\TipoUsuario.java <a id="TipoUsuario_java"></a>
+## src\main\java\com\kinastudio\webapp\dominio\TipoPago.java <a id="TipoPago_java"></a>
 
 package com.kinastudio.webapp.dominio;
 
-public enum TipoUsuario{
-    ADMINISTRADOR,
-    ESTETICISTA
+public enum TipoPago{
+    SENA,
+    SALDO
 }
 ## src\main\java\com\kinastudio\webapp\dominio\Usuario.java <a id="Usuario_java"></a>
 
@@ -4153,6 +4357,83 @@ public class Usuario {
         this.passwordHash = passwordNueva;
     }
 }
+## src\main\java\com\kinastudio\webapp\dtos\UsuarioDto.java <a id="UsuarioDto_java"></a>
+
+### Dependencies
+
+- `com.kinastudio.webapp.dominio.TipoUsuario`
+- `com.kinastudio.webapp.dominio.Usuario`
+
+package com.kinastudio.webapp.dtos;
+
+import com.kinastudio.webapp.dominio.TipoUsuario;
+import com.kinastudio.webapp.dominio.Usuario;
+
+public class UsuarioDto {
+    private long id;
+    private String email;
+    private String nombreUsuario;
+    private String nombreCompleto;
+    private String comentario;
+    private TipoUsuario rol;
+
+    public UsuarioDto(){
+    }
+
+    public UsuarioDto(Usuario usuario){
+        this.id = usuario.getId();
+        this.email = usuario.getEmail();
+        this.nombreUsuario = usuario.getNombreUsuario();
+        this.nombreCompleto = usuario.getNombreCompleto();
+        this.rol = usuario.getRol();
+        this.comentario = usuario.getComentario();
+    }
+
+    public long getId() {
+        return id;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getComentario(){
+        return comentario;
+    }
+
+    public void setComentario(String comentario){
+        this.comentario = comentario;
+    }
+
+    public String getNombreUsuario() {
+        return nombreUsuario;
+    }
+
+    public void setNombreUsuario(String nombreUsuario) {
+        this.nombreUsuario = nombreUsuario;
+    }
+
+    public String getNombreCompleto() {
+        return nombreCompleto;
+    }
+
+    public void setNombreCompleto(String nombreCompleto) {
+        this.nombreCompleto = nombreCompleto;
+    }
+
+    public TipoUsuario getRol() {
+        return rol;
+    }
+
+    public void setRol(TipoUsuario rol) {
+        this.rol = rol;
+    }
+}
+
 ## src\main\java\com\kinastudio\webapp\dominio\excepciones\TurnoException.java <a id="TurnoException_java"></a>
 
 package com.kinastudio.webapp.dominio.excepciones;
@@ -4163,6 +4444,59 @@ public class TurnoException extends Exception{
     }
 }
 
+## src\main\java\com\kinastudio\webapp\config\UsuarioDetailsService.java <a id="UsuarioDetailsService_java"></a>
+
+### Dependencies
+
+- `java.util.Locale`
+- `org.springframework.security.core.userdetails.User`
+- `org.springframework.security.core.userdetails.UserDetails`
+- `org.springframework.security.core.userdetails.UserDetailsService`
+- `org.springframework.security.core.userdetails.UsernameNotFoundException`
+- `org.springframework.stereotype.Service`
+- `com.kinastudio.webapp.dominio.Usuario`
+- `com.kinastudio.webapp.dominio.repositorios.UsuarioRepository`
+
+package com.kinastudio.webapp.config;
+
+import java.util.Locale;
+
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
+
+import com.kinastudio.webapp.dominio.Usuario;
+import com.kinastudio.webapp.dominio.repositorios.UsuarioRepository;
+
+/**
+ * Le dice a Spring Security cómo buscar un usuario al iniciar sesión.
+ * El rol queda como ROLE_ADMINISTRADOR o ROLE_ESTETICISTA.
+ * /
+@Service
+public class UsuarioDetailsService implements UserDetailsService {
+
+    private final UsuarioRepository usuarioRepository;
+
+    public UsuarioDetailsService(UsuarioRepository usuarioRepository) {
+        this.usuarioRepository = usuarioRepository;
+    }
+
+    @Override
+    public UserDetails loadUserByUsername(String nombreUsuario) throws UsernameNotFoundException {
+        Usuario usuario = usuarioRepository.findByNombreUsuarioIgnoreCase(nombreUsuario);
+        if(usuario == null){
+            throw new UsernameNotFoundException("Usuario o contraseña incorrectos.");
+        }
+        //   .orElseThrow(() -> new UsernameNotFoundException("Usuario o contraseña incorrectos."));
+
+        return User.withUsername(usuario.getNombreUsuario())
+            .password(usuario.getPasswordHash())
+            .roles(usuario.getRol().name().toUpperCase(Locale.ROOT))
+            .build();
+    }
+}
 ## src\main\java\com\kinastudio\webapp\dominio\ValidadorEmail.java <a id="ValidadorEmail_java"></a>
 
 package com.kinastudio.webapp.dominio;
@@ -4185,32 +4519,6 @@ public final class ValidadorEmail {
         int punto = dominio.indexOf('.');
         return punto > 0 && !dominio.endsWith(".") && !dominio.contains("..");
     }
-}
-
-## src\main\java\com\kinastudio\webapp\dominio\repositorios\UsuarioRepository.java <a id="UsuarioRepository_java"></a>
-
-### Dependencies
-
-- `org.springframework.data.jpa.repository.JpaRepository`
-- `com.kinastudio.webapp.dominio.Usuario`
-
-package com.kinastudio.webapp.dominio.repositorios;
-
-import org.springframework.data.jpa.repository.JpaRepository;
-
-import com.kinastudio.webapp.dominio.Usuario;
-
-public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
-
-    boolean existsByNombreUsuarioIgnoreCase(String nombreUsuario);
-
-    boolean existsByEmailIgnoreCase(String email);
-
-    Usuario findByNombreUsuarioIgnoreCase(String nombreUsuario);
-
-    boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
-
-    Usuario findByEmailIgnoreCase(String email);
 }
 
 ## src\main\java\com\kinastudio\webapp\dominio\excepciones\UsuarioException.java <a id="UsuarioException_java"></a>
@@ -4246,6 +4554,37 @@ public class WebappApplication {
 	}
 
 }
+
+## src\main\java\com\kinastudio\webapp\dominio\repositorios\UsuarioRepository.java <a id="UsuarioRepository_java"></a>
+
+### Dependencies
+
+- `org.springframework.data.jpa.repository.JpaRepository`
+- `com.kinastudio.webapp.dominio.Usuario`
+
+package com.kinastudio.webapp.dominio.repositorios;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.kinastudio.webapp.dominio.Usuario;
+
+public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
+
+    boolean existsByNombreUsuarioIgnoreCase(String nombreUsuario);
+
+    boolean existsByEmailIgnoreCase(String email);
+
+    Usuario findByNombreUsuarioIgnoreCase(String nombreUsuario);
+
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
+
+    Usuario findByEmailIgnoreCase(String email);
+}
+
+## .gitattributes <a id="gitattributes"></a>
+
+/mvnw text eol=lf
+*.cmd text eol=crlf
 
 ## API.md <a id="API_md"></a>
 
@@ -4538,141 +4877,6 @@ Elige una contraseña nueva con el token que llegó en el enlace del mail. **Pú
 | `KINA_MAIL_USER`, `KINA_MAIL_PASSWORD`, `KINA_MAIL_REMITENTE` | Envío de mails por SMTP |
 | `KINA_FRONT_URL` | URL del front que se usa en el enlace del mail (por defecto `http://localhost:5173`) |
 
-## src\main\java\com\kinastudio\webapp\dtos\UsuarioDto.java <a id="UsuarioDto_java"></a>
-
-### Dependencies
-
-- `com.kinastudio.webapp.dominio.TipoUsuario`
-- `com.kinastudio.webapp.dominio.Usuario`
-
-package com.kinastudio.webapp.dtos;
-
-import com.kinastudio.webapp.dominio.TipoUsuario;
-import com.kinastudio.webapp.dominio.Usuario;
-
-public class UsuarioDto {
-    private long id;
-    private String email;
-    private String nombreUsuario;
-    private String nombreCompleto;
-    private String comentario;
-    private TipoUsuario rol;
-
-    public UsuarioDto(){
-    }
-
-    public UsuarioDto(Usuario usuario){
-        this.id = usuario.getId();
-        this.email = usuario.getEmail();
-        this.nombreUsuario = usuario.getNombreUsuario();
-        this.nombreCompleto = usuario.getNombreCompleto();
-        this.rol = usuario.getRol();
-        this.comentario = usuario.getComentario();
-    }
-
-    public long getId() {
-        return id;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getComentario(){
-        return comentario;
-    }
-
-    public void setComentario(String comentario){
-        this.comentario = comentario;
-    }
-
-    public String getNombreUsuario() {
-        return nombreUsuario;
-    }
-
-    public void setNombreUsuario(String nombreUsuario) {
-        this.nombreUsuario = nombreUsuario;
-    }
-
-    public String getNombreCompleto() {
-        return nombreCompleto;
-    }
-
-    public void setNombreCompleto(String nombreCompleto) {
-        this.nombreCompleto = nombreCompleto;
-    }
-
-    public TipoUsuario getRol() {
-        return rol;
-    }
-
-    public void setRol(TipoUsuario rol) {
-        this.rol = rol;
-    }
-}
-
-## src\main\java\com\kinastudio\webapp\config\UsuarioDetailsService.java <a id="UsuarioDetailsService_java"></a>
-
-### Dependencies
-
-- `java.util.Locale`
-- `org.springframework.security.core.userdetails.User`
-- `org.springframework.security.core.userdetails.UserDetails`
-- `org.springframework.security.core.userdetails.UserDetailsService`
-- `org.springframework.security.core.userdetails.UsernameNotFoundException`
-- `org.springframework.stereotype.Service`
-- `com.kinastudio.webapp.dominio.Usuario`
-- `com.kinastudio.webapp.dominio.repositorios.UsuarioRepository`
-
-package com.kinastudio.webapp.config;
-
-import java.util.Locale;
-
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.stereotype.Service;
-
-import com.kinastudio.webapp.dominio.Usuario;
-import com.kinastudio.webapp.dominio.repositorios.UsuarioRepository;
-
-/**
- * Le dice a Spring Security cómo buscar un usuario al iniciar sesión.
- * El rol queda como ROLE_ADMINISTRADOR o ROLE_ESTETICISTA.
- * /
-@Service
-public class UsuarioDetailsService implements UserDetailsService {
-
-    private final UsuarioRepository usuarioRepository;
-
-    public UsuarioDetailsService(UsuarioRepository usuarioRepository) {
-        this.usuarioRepository = usuarioRepository;
-    }
-
-    @Override
-    public UserDetails loadUserByUsername(String nombreUsuario) throws UsernameNotFoundException {
-        Usuario usuario = usuarioRepository.findByNombreUsuarioIgnoreCase(nombreUsuario);
-        if(usuario == null){
-            throw new UsernameNotFoundException("Usuario o contraseña incorrectos.");
-        }
-        //   .orElseThrow(() -> new UsernameNotFoundException("Usuario o contraseña incorrectos."));
-
-        return User.withUsername(usuario.getNombreUsuario())
-            .password(usuario.getPasswordHash())
-            .roles(usuario.getRol().name().toUpperCase(Locale.ROOT))
-            .build();
-    }
-}
-## .gitattributes <a id="gitattributes"></a>
-
-/mvnw text eol=lf
-*.cmd text eol=crlf
-
 ## CONVENCIONES.md <a id="CONVENCIONES_md"></a>
 
 # Convenciones del proyecto
@@ -4788,6 +4992,11 @@ workspace:
 #localResources:
 #  collections:
 #    - ../tests/E2E Test Collection/
+
+## postman\globals\workspace.globals.yaml <a id="workspace_globals_yaml"></a>
+
+name: Globals
+values: []
 
 ## mvnw <a id="mvnw"></a>
 
@@ -5086,11 +5295,6 @@ mv -- "$TMP_DOWNLOAD_DIR/$actualDistributionDir" "$MAVEN_HOME" || [ -d "$MAVEN_H
 
 clean || :
 exec_maven "$@"
-
-## postman\globals\workspace.globals.yaml <a id="workspace_globals_yaml"></a>
-
-name: Globals
-values: []
 ## Code Visualization
 
 
@@ -5108,76 +5312,74 @@ Below is a visualization of file dependencies in the codebase:
 
 ```mermaid
 graph LR
-  F1_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot_.gitignore[".gitignore"]
-  F2_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\.github\modernize\.runtime\agent-hooks_.gitignore[".gitignore"]
-  F3_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\.github\modernize\java-upgrade_.gitignore[".gitignore"]
-  F4_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_SistemaAgenda.java["SistemaAgenda.java"]
-  F5_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot_pom.xml["pom.xml"]
-  F6_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_BloqueoHorario.java["BloqueoHorario.java"]
-  F7_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dtos_BloqueoHorarioDto.java["BloqueoHorarioDto.java"]
-  F8_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\repositorios_BloqueoHorarioRepository.java["BloqueoHorarioRepository.java"]
-  F9_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot_README.md["README.md"]
-  F10_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\config_AdministradorInicial.java["AdministradorInicial.java"]
-  F11_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\excepciones_ClienteException.java["ClienteException.java"]
-  F12_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Cliente.java["Cliente.java"]
-  F13_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Caja.java["Caja.java"]
-  F14_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\repositorios_ClienteRepository.java["ClienteRepository.java"]
-  F15_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Comision.java["Comision.java"]
-  F16_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Categoria.java["Categoria.java"]
-  F17_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_Command.java["Command.java"]
-  F18_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_Commands.java["Commands.java"]
-  F19_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_ConexionNavegador.java["ConexionNavegador.java"]
-  F20_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dtos_ClienteDto.java["ClienteDto.java"]
-  F21_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_DestinoSenia.java["DestinoSenia.java"]
-  F22_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Fachada.java["Fachada.java"]
-  F23_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Material.java["Material.java"]
-  F24_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Estado.java["Estado.java"]
-  F25_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\excepciones_MaterialException.java["MaterialException.java"]
-  F26_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\repositorios_MaterialRepository.java["MaterialRepository.java"]
-  F27_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_MetodoPago.java["MetodoPago.java"]
-  F28_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dtos_MaterialDto.java["MaterialDto.java"]
-  F29_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\config_ConfiguracionCors.java["ConfiguracionCors.java"]
-  F30_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_GlobalExceptionHandler.java["GlobalExceptionHandler.java"]
-  F31_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Notificacion.java["Notificacion.java"]
-  F32_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Pago.java["Pago.java"]
-  F33_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\repositorios_PagoRepository.java["PagoRepository.java"]
-  F34_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\excepciones_PagoException.java["PagoException.java"]
-  F35_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_PresentadorAgenda.java["PresentadorAgenda.java"]
-  F36_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dtos_PagoDto.java["PagoDto.java"]
-  F37_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_PresentadorPago.java["PresentadorPago.java"]
-  F38_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_PresentadorAcceso.java["PresentadorAcceso.java"]
-  F39_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_PresentadorCliente.java["PresentadorCliente.java"]
-  F40_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_PresentadorStudio.java["PresentadorStudio.java"]
-  F41_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Servicio.java["Servicio.java"]
-  F42_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_ServicioEmailSmtp.java["ServicioEmailSmtp.java"]
-  F43_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\excepciones_ServicioException.java["ServicioException.java"]
-  F44_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\repositorios_ServicioRepository.java["ServicioRepository.java"]
-  F45_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_ServicioEmail.java["ServicioEmail.java"]
-  F46_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_SistemaAcceso.java["SistemaAcceso.java"]
-  F47_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_SistemaPago.java["SistemaPago.java"]
-  F48_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_SistemaStudio.java["SistemaStudio.java"]
-  F49_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dtos_ServicioDto.java["ServicioDto.java"]
-  F50_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\config_SecurityConfig.java["SecurityConfig.java"]
-  F51_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_TipoPago.java["TipoPago.java"]
-  F52_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Telefonos.java["Telefonos.java"]
-  F53_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\repositorios_TurnoRepository.java["TurnoRepository.java"]
-  F54_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dtos_TurnoDto.java["TurnoDto.java"]
-  F55_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_TipoUsuario.java["TipoUsuario.java"]
-  F56_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\excepciones_TurnoException.java["TurnoException.java"]
-  F57_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Turno.java["Turno.java"]
-  F58_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Usuario.java["Usuario.java"]
-  F59_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\repositorios_UsuarioRepository.java["UsuarioRepository.java"]
-  F60_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_ValidadorEmail.java["ValidadorEmail.java"]
-  F61_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp_WebappApplication.java["WebappApplication.java"]
-  F62_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\excepciones_UsuarioException.java["UsuarioException.java"]
-  F63_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot_API.md["API.md"]
-  F64_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dtos_UsuarioDto.java["UsuarioDto.java"]
-  F65_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\config_UsuarioDetailsService.java["UsuarioDetailsService.java"]
-  F66_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot_.gitattributes[".gitattributes"]
-  F67_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot_CONVENCIONES.md["CONVENCIONES.md"]
-  F68_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\.postman_resources.yaml["resources.yaml"]
-  F69_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot_mvnw["mvnw"]
-  F70_c:\Users\nicol\Documentos\Tesis\kinaStudio-springboot\postman\globals_workspace.globals.yaml["workspace.globals.yaml"]
+  F1_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Turno.java["Turno.java"]
+  F2_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_SistemaAgenda.java["SistemaAgenda.java"]
+  F3_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dtos_TurnoDto.java["TurnoDto.java"]
+  F4_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_MetodoPago.java["MetodoPago.java"]
+  F5_c:\Users\emili\Documents\GitHub\kinaStudio-springboot_.gitignore[".gitignore"]
+  F6_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_PresentadorCliente.java["PresentadorCliente.java"]
+  F7_c:\Users\emili\Documents\GitHub\kinaStudio-springboot_pom.xml["pom.xml"]
+  F8_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_BloqueoHorario.java["BloqueoHorario.java"]
+  F9_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\config_AdministradorInicial.java["AdministradorInicial.java"]
+  F10_c:\Users\emili\Documents\GitHub\kinaStudio-springboot_README.md["README.md"]
+  F11_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dtos_BloqueoHorarioDto.java["BloqueoHorarioDto.java"]
+  F12_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\repositorios_BloqueoHorarioRepository.java["BloqueoHorarioRepository.java"]
+  F13_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Cliente.java["Cliente.java"]
+  F14_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Caja.java["Caja.java"]
+  F15_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dtos_ClienteDto.java["ClienteDto.java"]
+  F16_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Categoria.java["Categoria.java"]
+  F17_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\excepciones_ClienteException.java["ClienteException.java"]
+  F18_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Comision.java["Comision.java"]
+  F19_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_Command.java["Command.java"]
+  F20_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\repositorios_ClienteRepository.java["ClienteRepository.java"]
+  F21_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_DestinoSenia.java["DestinoSenia.java"]
+  F22_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Material.java["Material.java"]
+  F23_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dtos_MaterialDto.java["MaterialDto.java"]
+  F24_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Fachada.java["Fachada.java"]
+  F25_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_Commands.java["Commands.java"]
+  F26_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\excepciones_MaterialException.java["MaterialException.java"]
+  F27_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Estado.java["Estado.java"]
+  F28_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\config_ConfiguracionCors.java["ConfiguracionCors.java"]
+  F29_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_GlobalExceptionHandler.java["GlobalExceptionHandler.java"]
+  F30_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_ConexionNavegador.java["ConexionNavegador.java"]
+  F31_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\repositorios_PagoRepository.java["PagoRepository.java"]
+  F32_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Pago.java["Pago.java"]
+  F33_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Notificacion.java["Notificacion.java"]
+  F34_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_PresentadorAgenda.java["PresentadorAgenda.java"]
+  F35_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_PresentadorPago.java["PresentadorPago.java"]
+  F36_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\excepciones_PagoException.java["PagoException.java"]
+  F37_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dtos_PagoDto.java["PagoDto.java"]
+  F38_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\repositorios_MaterialRepository.java["MaterialRepository.java"]
+  F39_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_PresentadorAcceso.java["PresentadorAcceso.java"]
+  F40_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\presentadores_PresentadorStudio.java["PresentadorStudio.java"]
+  F41_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\config_SecurityConfig.java["SecurityConfig.java"]
+  F42_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Servicio.java["Servicio.java"]
+  F43_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dtos_ServicioDto.java["ServicioDto.java"]
+  F44_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_ServicioEmail.java["ServicioEmail.java"]
+  F45_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_SistemaAcceso.java["SistemaAcceso.java"]
+  F46_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_ServicioEmailSmtp.java["ServicioEmailSmtp.java"]
+  F47_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_SistemaStudio.java["SistemaStudio.java"]
+  F48_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\excepciones_ServicioException.java["ServicioException.java"]
+  F49_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_SistemaPago.java["SistemaPago.java"]
+  F50_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\repositorios_ServicioRepository.java["ServicioRepository.java"]
+  F51_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_TipoUsuario.java["TipoUsuario.java"]
+  F52_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\repositorios_TurnoRepository.java["TurnoRepository.java"]
+  F53_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Telefonos.java["Telefonos.java"]
+  F54_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_TipoPago.java["TipoPago.java"]
+  F55_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_Usuario.java["Usuario.java"]
+  F56_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dtos_UsuarioDto.java["UsuarioDto.java"]
+  F57_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\excepciones_TurnoException.java["TurnoException.java"]
+  F58_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\config_UsuarioDetailsService.java["UsuarioDetailsService.java"]
+  F59_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio_ValidadorEmail.java["ValidadorEmail.java"]
+  F60_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp_WebappApplication.java["WebappApplication.java"]
+  F61_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\excepciones_UsuarioException.java["UsuarioException.java"]
+  F62_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\src\main\java\com\kinastudio\webapp\dominio\repositorios_UsuarioRepository.java["UsuarioRepository.java"]
+  F63_c:\Users\emili\Documents\GitHub\kinaStudio-springboot_.gitattributes[".gitattributes"]
+  F64_c:\Users\emili\Documents\GitHub\kinaStudio-springboot_API.md["API.md"]
+  F65_c:\Users\emili\Documents\GitHub\kinaStudio-springboot_CONVENCIONES.md["CONVENCIONES.md"]
+  F66_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\postman\globals_workspace.globals.yaml["workspace.globals.yaml"]
+  F67_c:\Users\emili\Documents\GitHub\kinaStudio-springboot\.postman_resources.yaml["resources.yaml"]
+  F68_c:\Users\emili\Documents\GitHub\kinaStudio-springboot_mvnw["mvnw"]
 ```
 
 ### Class Relationships
@@ -5186,65 +5388,65 @@ This diagram shows inheritance and associations between classes.
 
 ```mermaid
 classDiagram
+  class Turno
   class SistemaAgenda
+  class TurnoDto
+  class MetodoPago
+  class PresentadorCliente
   class BloqueoHorario
+  class AdministradorInicial
   class BloqueoHorarioDto
   class BloqueoHorarioRepository
-  class AdministradorInicial
-  class ClienteException
   class Cliente
   class Caja
-  class ClienteRepository
-  class Comision
-  class Categoria
-  class Command
-  class Commands
-  class ConexionNavegador
   class ClienteDto
+  class Categoria
+  class ClienteException
+  class Comision
+  class Command
+  class ClienteRepository
   class DestinoSenia
-  class Fachada
   class Material
-  class Estado
-  class MaterialException
-  class MaterialRepository
-  class MetodoPago
   class MaterialDto
+  class Fachada
+  class Commands
+  class MaterialException
+  class Estado
   class ConfiguracionCors
   class GlobalExceptionHandler
-  class Notificacion
-  class Pago
+  class ConexionNavegador
   class PagoRepository
-  class PagoException
+  class Pago
+  class Notificacion
   class PresentadorAgenda
-  class PagoDto
   class PresentadorPago
+  class PagoException
+  class PagoDto
+  class MaterialRepository
   class PresentadorAcceso
-  class PresentadorCliente
   class PresentadorStudio
+  class SecurityConfig
   class Servicio
-  class ServicioEmailSmtp
-  class ServicioException
-  class ServicioRepository
+  class ServicioDto
   class ServicioEmail
   class SistemaAcceso
-  class SistemaPago
+  class ServicioEmailSmtp
   class SistemaStudio
-  class ServicioDto
-  class SecurityConfig
-  class TipoPago
-  class Telefonos
-  class TurnoRepository
-  class TurnoDto
+  class ServicioException
+  class SistemaPago
+  class ServicioRepository
   class TipoUsuario
-  class TurnoException
-  class Turno
+  class TurnoRepository
+  class Telefonos
+  class TipoPago
   class Usuario
-  class UsuarioRepository
+  class UsuarioDto
+  class TurnoException
+  class UsuarioDetailsService
   class ValidadorEmail
   class WebappApplication
   class UsuarioException
-  class UsuarioDto
-  class UsuarioDetailsService
+  class UsuarioRepository
 ```
 
 
