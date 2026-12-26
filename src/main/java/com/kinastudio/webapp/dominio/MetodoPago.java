@@ -3,5 +3,6 @@ package com.kinastudio.webapp.dominio;
 public enum MetodoPago {
     MERCADOPAGO, 
     TRANSFERENCIA, 
-    EFECTIVO
+    EFECTIVO,
+    SALDO_A_FAVOR
 }

@@ -1,16 +1,19 @@
 package com.kinastudio.webapp.dominio;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.math.RoundingMode;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.kinastudio.webapp.dominio.excepciones.ClienteException;
+import com.kinastudio.webapp.dominio.excepciones.PagoException;
 import com.kinastudio.webapp.dominio.excepciones.TurnoException;
 import com.kinastudio.webapp.dominio.repositorios.BloqueoHorarioRepository;
 import com.kinastudio.webapp.dominio.repositorios.ClienteRepository;
@@ -53,8 +56,9 @@ public class SistemaAgenda {
         this.sistemaStudio = sistemaStudio;
     }
 
+    @Transactional
     public Turno crearTurno(LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio,
-        String nombreCliente, String mailCliente, String telefonoCliente, Integer duracionMin)
+        String nombreCliente, String mailCliente, String telefonoCliente, Integer duracionMin, BigDecimal precioFinal)
         throws TurnoException, ClienteException {
         if(fecha == null || hora == null) {
             throw new TurnoException("La fecha y la hora son obligatorias.");
@@ -84,8 +88,9 @@ public class SistemaAgenda {
         LocalDateTime inicioTurno = LocalDateTime.of(fecha, hora);
         LocalDateTime vencePorPlazo = LocalDateTime.now().plusHours(PLAZO_VENCIMIENTO_HORAS);
         LocalDateTime fechaVencimientoSenia = vencePorPlazo.isBefore(inicioTurno) ? vencePorPlazo : inicioTurno;
-        Turno nuevo = new Turno(fecha, hora, esteticista, servicio, servicio.getPrecioBase(), cliente,
+        Turno nuevo = new Turno(fecha, hora, esteticista, servicio, calcularPrecio(servicio, precioFinal), cliente,
             cliente.getNombreCompleto(), cliente.getEmail(), cliente.getTelefono(), fechaVencimientoSenia, horaFin);
+        aplicarSaldoAFavor(nuevo, cliente);
         return turnoRepository.save(nuevo);
     }
 
@@ -98,6 +103,14 @@ public class SistemaAgenda {
             throw new TurnoException("El turno tiene que terminar a las " + HORA_LIMITE + " como máximo.");
         }
         return hora.plusMinutes(duracion);
+    }
+
+    private BigDecimal calcularPrecio(Servicio servicio, BigDecimal precioFinal) throws TurnoException {
+        BigDecimal precio = precioFinal != null ? precioFinal : servicio.getPrecioBase();
+        if(precio.signum() <= 0) {
+            throw new TurnoException("El precio debe ser mayor a cero.");
+        }
+        return precio;
     }
 
     public List<Turno> listarTurnos(LocalDate desde, LocalDate hasta, Long idEsteticista,
@@ -169,10 +182,7 @@ public class SistemaAgenda {
         if(turno.getEstado() != Estado.SIN_CONFIRMAR && turno.getEstado() != Estado.CONFIRMADO) {
             throw new TurnoException("Solo se pueden cancelar turnos sin confirmar o confirmados.");
         }
-        BigDecimal senia = turno.getPagos().stream()
-            .filter(p -> p.getTipo() == TipoPago.SENA)
-            .map(Pago::getMonto)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal senia = turno.totalPagado();
         LocalDateTime inicioTurno = LocalDateTime.of(turno.getFecha(), turno.getHora());
         boolean conAnticipacion = LocalDateTime.now().plusHours(PLAZO_CANCELACION_HORAS).isBefore(inicioTurno);
         if(senia.signum() == 0) {
@@ -181,11 +191,24 @@ public class SistemaAgenda {
             }
             turno.setDestinoSenia(DestinoSenia.SIN_SENIA);
         } else if(!conAnticipacion) {
-            if(devolverSenia) {
-                throw new TurnoException("La seña solo se devuelve si se cancela con más de 24 horas de anticipación.");
+        if(devolverSenia) {
+            throw new TurnoException("La seña solo se devuelve si se cancela con más de 24 horas de anticipación.");
+        }
+        // se retiene la seña (50% del precio); lo que pagó de más pasa a saldo a favor
+        BigDecimal seniaRetenida = turno.getPrecioFinal()
+            .divide(BigDecimal.valueOf(2), 2, RoundingMode.UP)
+            .min(senia);
+        BigDecimal extra = senia.subtract(seniaRetenida);
+        if(extra.signum() > 0) {
+            Cliente cliente = turno.getCliente();
+            if(cliente == null) {
+                throw new TurnoException("El turno no tiene una clienta asociada para acreditarle el saldo a favor.");
             }
-            turno.setDestinoSenia(DestinoSenia.RETENIDA);
-        } else if(devolverSenia) {
+            cliente.setSaldoAFavor(cliente.getSaldoAFavor().add(extra));
+            clienteRepository.save(cliente);
+        }
+        turno.setDestinoSenia(DestinoSenia.RETENIDA);
+    } else if(devolverSenia) {
             turno.setDestinoSenia(DestinoSenia.DEVUELTA);
         } else {
             Cliente cliente = turno.getCliente();
@@ -198,6 +221,27 @@ public class SistemaAgenda {
         }
         turno.setEstado(Estado.CANCELADO);
         return turnoRepository.save(turno);
+    }
+
+    // Si la clienta tiene saldo a favor, se usa solo como seña (como mucho, el precio del turno).
+    // Si no llega al 50%, el turno sigue sin confirmar y paga el resto de la seña.
+    private void aplicarSaldoAFavor(Turno turno, Cliente cliente) throws TurnoException {
+        BigDecimal saldo = cliente.getSaldoAFavor();
+        if(saldo == null) {
+            return;
+        }
+        BigDecimal monto = saldo.min(turno.getPrecioFinal());
+        if(monto.signum() <= 0) {
+            return;
+        }
+        LocalDateTime ahora = LocalDateTime.now();
+        try {
+            turno.registrarPago(MetodoPago.SALDO_A_FAVOR, monto, ahora, TipoPago.SENA, ahora);
+        } catch(PagoException e) {
+            throw new TurnoException(e.getMessage());
+        }
+        cliente.setSaldoAFavor(saldo.subtract(monto));
+        clienteRepository.save(cliente);
     }
 
     @Scheduled(cron = "0 */15 * * * *")
@@ -220,6 +264,19 @@ public class SistemaAgenda {
             .toList();
 
         turnoRepository.deleteAll(aBorrar);
+        // Los vencidos con una seña parcial (pagada con saldo a favor) no se borran:
+        // el saldo vuelve a la clienta y el turno queda cancelado
+        List<Turno> conSeniaParcial = vencidos.stream()
+            .filter(t -> !t.getPagos().isEmpty())
+            .toList();
+        for(Turno t : conSeniaParcial) {
+            Cliente cliente = t.getCliente();
+            cliente.setSaldoAFavor(cliente.getSaldoAFavor().add(t.totalPagado()));
+            clienteRepository.save(cliente);
+            t.setEstado(Estado.CANCELADO);
+            t.setDestinoSenia(DestinoSenia.SALDO_A_FAVOR);
+        }
+        turnoRepository.saveAll(conSeniaParcial);
     }
 
     // Marca como realizados los turnos confirmados que ya empezaron y están pagados por completo
@@ -339,6 +396,8 @@ public class SistemaAgenda {
         }
         return logueado;
     }
+
+    
 
 
 // MÉTODOS DE VALIDACIONES

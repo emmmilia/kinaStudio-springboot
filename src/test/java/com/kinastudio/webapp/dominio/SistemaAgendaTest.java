@@ -109,7 +109,7 @@ class SistemaAgendaTest {
 
     private Turno agendarLucia(LocalDate fecha, LocalTime hora) throws Exception {
         return sistema.crearTurno(fecha, hora, ana.getId(), manicura.getId(),
-                "Lucía Pérez", "lucia@kina.test", TELEFONO, null);
+                "Lucía Pérez", "lucia@kina.test", TELEFONO, null, null);
     }
 
     private Turno agendarLucia() throws Exception {
@@ -124,6 +124,19 @@ class SistemaAgendaTest {
 
     private BloqueoHorario bloquearComoAna(LocalTime desde, LocalTime hasta) throws Exception {
         return sistema.crearBloqueo(null, EN_UNA_SEMANA, desde, hasta, null, ana.getNombreUsuario());
+    }
+
+    // Registra un pago con las reglas reales de Turno y lo guarda
+    private Turno pagar(Turno turno, String monto, TipoPago tipo) throws Exception {
+        turno.registrarPago(MetodoPago.TRANSFERENCIA, new BigDecimal(monto), LocalDateTime.now(), tipo, LocalDateTime.now());
+        turnoRepository.save(turno);
+        return releer(turno.getId());
+    }
+
+    // Turno sin guardar, de 10 a 11 dentro de una semana, para probar REALIZADO con la hora que queramos
+    private Turno turnoDeDiezAOnce() {
+        return new Turno(EN_UNA_SEMANA, DIEZ, ana, manicura, PRECIO, null, "Lucía Pérez", "lucia@kina.test",
+            TELEFONO_NORMALIZADO, LocalDateTime.of(EN_UNA_SEMANA, DIEZ), LocalTime.of(11, 0));
     }
 
     // Guarda lo pendiente y vacía la memoria de JPA, así lo próximo se lee de la base
@@ -145,6 +158,18 @@ class SistemaAgendaTest {
 
     private void pagar(Turno turno, BigDecimal monto, TipoPago tipo) throws Exception {
         sistemaPago.registrarPago(turno.getId(), MetodoPago.TRANSFERENCIA, monto, LocalDateTime.now(), tipo);
+    }
+
+    // Crea a Lucía antes de agendar, con saldo a favor. agendarLucia la reusa por el teléfono.
+    private Cliente luciaConSaldo(String saldo) throws Exception {
+        Cliente lucia = sistemaStudio.crearCliente("Lucía Pérez", "lucia@kina.test", TELEFONO, null);
+        lucia.setSaldoAFavor(new BigDecimal(saldo));
+        return clienteRepository.save(lucia);
+    }
+
+    private BigDecimal saldoDe(Cliente cliente) {
+        sincronizar();
+        return clienteRepository.findById(cliente.getId()).orElseThrow().getSaldoAFavor();
     }
 
     // ---------- Crear (RF.14) ----------
@@ -231,49 +256,49 @@ class SistemaAgendaTest {
     @Test
     void noCreaConServicioInexistente() {
         assertThrows(TurnoException.class, () -> sistema.crearTurno(EN_UNA_SEMANA, DIEZ,
-                ana.getId(), ID_INEXISTENTE, "Lucía", "lucia@kina.test", TELEFONO, null));
+                ana.getId(), ID_INEXISTENTE, "Lucía", "lucia@kina.test", TELEFONO, null, null));
     }
 
     @Test
     void noCreaConEsteticistaInexistente() {
         assertThrows(TurnoException.class, () -> sistema.crearTurno(EN_UNA_SEMANA, DIEZ,
-                ID_INEXISTENTE, manicura.getId(), "Lucía", "lucia@kina.test", TELEFONO, null));
+                ID_INEXISTENTE, manicura.getId(), "Lucía", "lucia@kina.test", TELEFONO, null, null));
     }
 
     @Test
     void noCreaConEsteticistaNoHabilitada() {
         assertThrows(TurnoException.class, () -> sistema.crearTurno(EN_UNA_SEMANA, DIEZ,
-                bea.getId(), manicura.getId(), "Lucía", "lucia@kina.test", TELEFONO, null));
+                bea.getId(), manicura.getId(), "Lucía", "lucia@kina.test", TELEFONO, null, null));
     }
 
     @Test
     void noCreaClientaNuevaSinNombre() {
         assertThrows(ClienteException.class, () -> sistema.crearTurno(EN_UNA_SEMANA, DIEZ,
-                ana.getId(), manicura.getId(), "   ", "lucia@kina.test", TELEFONO, null));
+                ana.getId(), manicura.getId(), "   ", "lucia@kina.test", TELEFONO, null, null));
     }
 
     @Test
     void noCreaClientaNuevaSinEmail() {
         assertThrows(ClienteException.class, () -> sistema.crearTurno(EN_UNA_SEMANA, DIEZ,
-                ana.getId(), manicura.getId(), "Lucía", null, TELEFONO, null));
+                ana.getId(), manicura.getId(), "Lucía", null, TELEFONO, null, null));
     }
 
     @Test
     void noCreaClientaNuevaConEmailInvalido() {
         assertThrows(ClienteException.class, () -> sistema.crearTurno(EN_UNA_SEMANA, DIEZ,
-                ana.getId(), manicura.getId(), "Lucía", "no-es-un-mail", TELEFONO, null));
+                ana.getId(), manicura.getId(), "Lucía", "no-es-un-mail", TELEFONO, null, null));
     }
 
     @Test
     void noCreaSinTelefono() {
         assertThrows(ClienteException.class, () -> sistema.crearTurno(EN_UNA_SEMANA, DIEZ,
-                ana.getId(), manicura.getId(), "Lucía", "lucia@kina.test", "  ", null));
+                ana.getId(), manicura.getId(), "Lucía", "lucia@kina.test", "  ", null, null));
     }
 
     @Test
     void conDuracionPropiaCalculaHoraFinConEsa() throws Exception {
         Turno t = sistema.crearTurno(EN_UNA_SEMANA, DIEZ, ana.getId(), manicura.getId(),
-                "Lucía Pérez", "lucia@kina.test", TELEFONO, 90);
+                "Lucía Pérez", "lucia@kina.test", TELEFONO, 90, null);
 
         assertEquals(LocalTime.of(11, 30), t.getHoraFin());
     }
@@ -281,16 +306,55 @@ class SistemaAgendaTest {
     @Test
     void noCreaConDuracionCeroONegativa() {
         assertThrows(TurnoException.class, () -> sistema.crearTurno(EN_UNA_SEMANA, DIEZ, ana.getId(),
-                manicura.getId(), "Lucía Pérez", "lucia@kina.test", TELEFONO, 0));
+                manicura.getId(), "Lucía Pérez", "lucia@kina.test", TELEFONO, 0, null));
         assertThrows(TurnoException.class, () -> sistema.crearTurno(EN_UNA_SEMANA, DIEZ, ana.getId(),
-                manicura.getId(), "Lucía Pérez", "lucia@kina.test", TELEFONO, -30));
+                manicura.getId(), "Lucía Pérez", "lucia@kina.test", TELEFONO, -30, null));
     }
 
     @Test
     void noCreaSinEsteticista() {
         TurnoException ex = assertThrows(TurnoException.class, () -> sistema.crearTurno(EN_UNA_SEMANA, DIEZ,
-                null, manicura.getId(), "Lucía Pérez", "lucia@kina.test", TELEFONO, null));
+                null, manicura.getId(), "Lucía Pérez", "lucia@kina.test", TELEFONO, null, null));
         assertEquals("La esteticista es obligatoria.", ex.getMessage());
+    }
+
+    // ---------- Precio editable al crear ----------
+
+    @Test
+    void sinPrecioPropioUsaElPrecioDelServicio() throws Exception {
+        Turno t = agendarLucia();
+
+        assertEquals(0, PRECIO.compareTo(t.getPrecioFinal()));
+    }
+
+    @Test
+    void conPrecioPropioLoUsaComoPrecioFinal() throws Exception {
+        BigDecimal precioEditado = new BigDecimal("1000.00");
+
+        Turno t = sistema.crearTurno(EN_UNA_SEMANA, DIEZ, ana.getId(), manicura.getId(),
+                "Lucía Pérez", "lucia@kina.test", TELEFONO, null, precioEditado);
+
+        assertEquals(0, precioEditado.compareTo(releer(t.getId()).getPrecioFinal()));
+    }
+
+    @Test
+    void noCreaConPrecioCeroONegativo() {
+        TurnoException ex = assertThrows(TurnoException.class, () -> sistema.crearTurno(EN_UNA_SEMANA, DIEZ,
+                ana.getId(), manicura.getId(), "Lucía Pérez", "lucia@kina.test", TELEFONO, null, BigDecimal.ZERO));
+        assertEquals("El precio debe ser mayor a cero.", ex.getMessage());
+        assertThrows(TurnoException.class, () -> sistema.crearTurno(EN_UNA_SEMANA, DIEZ, ana.getId(),
+                manicura.getId(), "Lucía Pérez", "lucia@kina.test", TELEFONO, null, new BigDecimal("-100.00")));
+    }
+
+    @Test
+    void laSeniaSeCalculaConElPrecioEditado() throws Exception {
+        // Con precio editado a 800 la seña es 400, aunque el servicio salga 1200
+        Turno t = sistema.crearTurno(EN_UNA_SEMANA, DIEZ, ana.getId(), manicura.getId(),
+                "Lucía Pérez", "lucia@kina.test", TELEFONO, null, new BigDecimal("800.00"));
+
+        t.registrarPago(MetodoPago.TRANSFERENCIA, new BigDecimal("400.00"), LocalDateTime.now(), TipoPago.SENA, LocalDateTime.now());
+
+        assertEquals(Estado.CONFIRMADO, t.getEstado());
     }
 
     // ---------- Horario máximo (por ahora 23:00, a definir con Camila) ----------
@@ -311,7 +375,7 @@ class SistemaAgendaTest {
     @Test
     void unaDuracionEnormeNoDaLaVueltaAlDia() {
         assertThrows(TurnoException.class, () -> sistema.crearTurno(EN_UNA_SEMANA, DIEZ, ana.getId(),
-                manicura.getId(), "Lucía Pérez", "lucia@kina.test", TELEFONO, Integer.MAX_VALUE));
+                manicura.getId(), "Lucía Pérez", "lucia@kina.test", TELEFONO, Integer.MAX_VALUE, null));
     }
 
     // ---------- Disponibilidad de la esteticista ----------
@@ -321,7 +385,7 @@ class SistemaAgendaTest {
         agendarLucia(EN_UNA_SEMANA, DIEZ);
 
         TurnoException ex = assertThrows(TurnoException.class, () -> sistema.crearTurno(EN_UNA_SEMANA,
-                LocalTime.of(10, 30), ana.getId(), manicura.getId(), "Sofía Gómez", "sofia@kina.test", "099654321", null));
+                LocalTime.of(10, 30), ana.getId(), manicura.getId(), "Sofía Gómez", "sofia@kina.test", "099654321", null, null));
         assertEquals("La esteticista ya tiene un turno en ese horario.", ex.getMessage());
     }
 
@@ -330,7 +394,7 @@ class SistemaAgendaTest {
         agendarLucia(EN_UNA_SEMANA, DIEZ);
 
         assertThrows(TurnoException.class, () -> sistema.crearTurno(EN_UNA_SEMANA, LocalTime.of(10, 30),
-                ana.getId(), manicura.getId(), "Sofía Gómez", "sofia@kina.test", "099654321", null));
+                ana.getId(), manicura.getId(), "Sofía Gómez", "sofia@kina.test", "099654321", null, null));
         sincronizar();
 
         assertEquals(1, clienteRepository.count());
@@ -341,7 +405,7 @@ class SistemaAgendaTest {
         agendarLucia(EN_UNA_SEMANA, DIEZ);
 
         Turno t = sistema.crearTurno(EN_UNA_SEMANA, LocalTime.of(11, 0), ana.getId(), manicura.getId(),
-                "Sofía Gómez", "sofia@kina.test", "099654321", null);
+                "Sofía Gómez", "sofia@kina.test", "099654321", null, null);
 
         assertEquals(LocalTime.of(11, 0), t.getHora());
     }
@@ -352,7 +416,7 @@ class SistemaAgendaTest {
         agendarLucia(EN_UNA_SEMANA, DIEZ);
 
         Turno t = sistema.crearTurno(EN_UNA_SEMANA, DIEZ, bea.getId(), pedicura.getId(),
-                "Sofía Gómez", "sofia@kina.test", "099654321", null);
+                "Sofía Gómez", "sofia@kina.test", "099654321", null, null);
 
         assertEquals(bea.getId(), t.getEsteticista().getId());
     }
@@ -375,7 +439,7 @@ class SistemaAgendaTest {
     private Turno agendarLuciaConBea(LocalTime hora) throws Exception {
         Servicio pedicura = crearServicio("Pedicura", List.of(bea), TIEMPO, PRECIO);
         return sistema.crearTurno(EN_UNA_SEMANA, hora, bea.getId(), pedicura.getId(),
-                "Lucía Pérez", "lucia@kina.test", TELEFONO, null);
+                "Lucía Pérez", "lucia@kina.test", TELEFONO, null, null);
     }
 
     @Test
@@ -437,7 +501,7 @@ class SistemaAgendaTest {
         Servicio pedicura = crearServicio("Pedicura", List.of(bea), TIEMPO, PRECIO);
         agendarLucia();
         sistema.crearTurno(EN_UNA_SEMANA, DIEZ, bea.getId(), pedicura.getId(),
-                "Sofía Gómez", "sofia@kina.test", "099654321", null);
+                "Sofía Gómez", "sofia@kina.test", "099654321", null, null);
     }
 
     @Test
@@ -617,7 +681,7 @@ class SistemaAgendaTest {
     @Test
     void sinDuracionNuevaMantieneLaQueTeniaElTurno() throws Exception {
         Turno t = sistema.crearTurno(EN_UNA_SEMANA, DIEZ, ana.getId(), manicura.getId(),
-                "Lucía Pérez", "lucia@kina.test", TELEFONO, 90);
+                "Lucía Pérez", "lucia@kina.test", TELEFONO, 90, null);
 
         Turno modificado = sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, LocalTime.of(14, 0),
                 ana.getId(), manicura.getId(), null);
@@ -638,7 +702,7 @@ class SistemaAgendaTest {
     void noMueveUnTurnoSobreOtroDeLaMismaEsteticista() throws Exception {
         agendarLucia(EN_UNA_SEMANA, DIEZ);
         Turno otro = sistema.crearTurno(EN_UNA_SEMANA, LocalTime.of(12, 0), ana.getId(), manicura.getId(),
-                "Sofía Gómez", "sofia@kina.test", "099654321", null);
+                "Sofía Gómez", "sofia@kina.test", "099654321", null, null);
 
         TurnoException ex = assertThrows(TurnoException.class, () -> sistema.modificarTurno(otro.getId(),
                 EN_UNA_SEMANA, LocalTime.of(10, 30), ana.getId(), manicura.getId(), null));
@@ -771,6 +835,37 @@ class SistemaAgendaTest {
         assertThrows(TurnoException.class, () -> sistema.cancelarTurno(ID_INEXISTENTE, false));
     }
 
+    @Test
+    void conMasDe24HorasConTodoPagoTodoQuedaComoSaldoAFavor() throws Exception {
+        Turno t = pagar(agendarLucia(), "600.00", TipoPago.SENA);
+        pagar(t, "600.00", TipoPago.SALDO);
+
+        sistema.cancelarTurno(t.getId(), false);
+
+        assertEquals(0, PRECIO.compareTo(saldoDeLaClientaDe(t)));
+    }
+
+    @Test
+    void conMenosDe24HorasConTodoPagoSeRetieneLaSeniaYElRestoQuedaASaldo() throws Exception {
+        LocalDateTime enTresHoras = LocalDateTime.now().plusHours(3).withNano(0);
+        Turno t = pagar(agendarLucia(enTresHoras.toLocalDate(), enTresHoras.toLocalTime()), "1200.00", TipoPago.SENA);
+
+        sistema.cancelarTurno(t.getId(), false);
+
+        assertEquals(0, SENIA.compareTo(saldoDeLaClientaDe(t)));
+        assertEquals(DestinoSenia.RETENIDA, releer(t.getId()).getDestinoSenia());
+    }
+
+    @Test
+    void conMenosDe24HorasSoloVuelveLoQuePagoDeMas() throws Exception {
+        LocalDateTime enTresHoras = LocalDateTime.now().plusHours(3).withNano(0);
+        Turno t = pagar(agendarLucia(enTresHoras.toLocalDate(), enTresHoras.toLocalTime()), "800.00", TipoPago.SENA);
+
+        sistema.cancelarTurno(t.getId(), false);
+
+        assertEquals(0, new BigDecimal("200.00").compareTo(saldoDeLaClientaDe(t)));
+    }
+
     // ---------- Borrado automático de sin confirmar vencidos ----------
 
     private Turno agendarConSeniaVencida() throws Exception {
@@ -833,7 +928,7 @@ class SistemaAgendaTest {
     @Test
     void laFachadaCreaListaModificaYCancela() throws Exception {
         Turno t = fachada.crearTurno(EN_UNA_SEMANA, DIEZ, ana.getId(), manicura.getId(),
-                "Lucía Pérez", "lucia@kina.test", TELEFONO, null);
+                "Lucía Pérez", "lucia@kina.test", TELEFONO, null, null);
 
         assertEquals(1, fachada.listarTurnos(EN_UNA_SEMANA, EN_UNA_SEMANA, null, admin.getNombreUsuario()).size());
 
@@ -952,7 +1047,7 @@ class SistemaAgendaTest {
     void elTurnoDeOtraEsteticistaNoImpideBloquear() throws Exception {
         Servicio pedicura = crearServicio("Pedicura", List.of(bea), TIEMPO, PRECIO);
         sistema.crearTurno(EN_UNA_SEMANA, DIEZ, bea.getId(), pedicura.getId(),
-                "Sofía Gómez", "sofia@kina.test", "099654321", null);
+                "Sofía Gómez", "sofia@kina.test", "099654321", null, null);
 
         BloqueoHorario b = bloquearComoAna(DIEZ, LocalTime.of(11, 0));
 
@@ -1024,7 +1119,7 @@ class SistemaAgendaTest {
         sincronizar();
 
         assertThrows(TurnoException.class, () -> sistema.crearTurno(EN_UNA_SEMANA, CATORCE, ana.getId(), manicura.getId(),
-                "Sofía Gómez", "sofia@kina.test", "099654321", null));
+                "Sofía Gómez", "sofia@kina.test", "099654321", null, null));
         sincronizar();
 
         assertEquals(0, clienteRepository.count());
@@ -1049,7 +1144,7 @@ class SistemaAgendaTest {
         sincronizar();
 
         Turno t = sistema.crearTurno(EN_UNA_SEMANA, LocalTime.of(14, 30), bea.getId(), pedicura.getId(),
-                "Sofía Gómez", "sofia@kina.test", "099654321", null);
+                "Sofía Gómez", "sofia@kina.test", "099654321", null, null);
 
         assertEquals(bea.getId(), t.getEsteticista().getId());
     }
@@ -1075,6 +1170,42 @@ class SistemaAgendaTest {
                 ana.getId(), manicura.getId(), null);
 
         assertEquals(LocalTime.of(11, 0), modificado.getHora());
+    }
+
+    // ---- Realizado
+
+    @Test
+    void pagarTodoPorAdelantadoNoLoPasaARealizado() throws Exception {
+        Turno t = turnoDeDiezAOnce();
+        t.registrarPago(MetodoPago.EFECTIVO, PRECIO, LocalDateTime.now(), TipoPago.SENA, LocalDateTime.now());
+
+        assertEquals(Estado.CONFIRMADO, t.getEstado());
+    }
+
+    @Test
+    void conTodoPagoNoPasaARealizadoMientrasElTurnoEstaEnCurso() throws Exception {
+        Turno t = turnoDeDiezAOnce();
+        t.registrarPago(MetodoPago.EFECTIVO, PRECIO, LocalDateTime.now(), TipoPago.SENA, LocalDateTime.now());
+
+        assertFalse(t.pasarARealizadoSiCorresponde(LocalDateTime.of(EN_UNA_SEMANA, LocalTime.of(10, 30))));
+        assertEquals(Estado.CONFIRMADO, t.getEstado());
+    }
+
+    @Test
+    void conTodoPagoPasaARealizadoCuandoTermina() throws Exception {
+        Turno t = turnoDeDiezAOnce();
+        t.registrarPago(MetodoPago.EFECTIVO, PRECIO, LocalDateTime.now(), TipoPago.SENA, LocalDateTime.now());
+
+        assertTrue(t.pasarARealizadoSiCorresponde(LocalDateTime.of(EN_UNA_SEMANA, LocalTime.of(11, 0))));
+        assertEquals(Estado.REALIZADO, t.getEstado());
+    }
+
+    @Test
+    void sinTodoPagoNoPasaARealizadoAunqueHayaTerminado() throws Exception {
+        Turno t = turnoDeDiezAOnce();
+        t.registrarPago(MetodoPago.EFECTIVO, SENIA, LocalDateTime.now(), TipoPago.SENA, LocalDateTime.now());
+
+        assertFalse(t.pasarARealizadoSiCorresponde(LocalDateTime.of(EN_UNA_SEMANA, LocalTime.of(12, 0))));
     }
 
     // ---- Listar
@@ -1463,5 +1594,104 @@ class SistemaAgendaTest {
 
         assertThrows(PagoException.class, () -> pagar(t, MITAD, TipoPago.SENA));
         assertEquals(Estado.CANCELADO, releer(t.getId()).getEstado());
+    }
+
+    // ---------- Saldo a favor al agendar (RF.34) ----------
+
+    @Test
+    void sinSaldoNoRegistraPagos() throws Exception {
+        Turno t = releer(agendarLucia().getId());
+
+        assertTrue(t.getPagos().isEmpty());
+        assertEquals(Estado.SIN_CONFIRMAR, t.getEstado());
+    }
+
+    @Test
+    void conSaldoMenorALaSeniaLoUsaYQuedaSinConfirmar() throws Exception {
+        Cliente lucia = luciaConSaldo("200.00");
+
+        Turno t = releer(agendarLucia().getId());
+
+        assertEquals(1, t.getPagos().size());
+        assertEquals(MetodoPago.SALDO_A_FAVOR, t.getPagos().get(0).getMetodoPago());
+        assertEquals(0, new BigDecimal("200.00").compareTo(t.totalPagado()));
+        assertEquals(Estado.SIN_CONFIRMAR, t.getEstado());
+        assertEquals(0, BigDecimal.ZERO.compareTo(saldoDe(lucia)));
+    }
+
+    @Test
+    void conSaldoQueCubreLaSeniaConfirma() throws Exception {
+        Cliente lucia = luciaConSaldo("800.00");
+
+        Turno t = releer(agendarLucia().getId());
+
+        assertEquals(Estado.CONFIRMADO, t.getEstado());
+        assertEquals(0, new BigDecimal("800.00").compareTo(t.totalPagado()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(saldoDe(lucia)));
+    }
+
+    @Test
+    void conSaldoMayorAlPrecioUsaSoloElPrecioYNoLoPasaARealizado() throws Exception {
+        Cliente lucia = luciaConSaldo("1500.00");
+
+        Turno t = releer(agendarLucia().getId());
+
+        assertEquals(0, PRECIO.compareTo(t.totalPagado()));
+        assertEquals(Estado.CONFIRMADO, t.getEstado());
+        assertEquals(0, new BigDecimal("300.00").compareTo(saldoDe(lucia)));
+    }
+
+    @Test
+    void despuesDelSaldoPagaElRestoDeLaSeniaYConfirma() throws Exception {
+        luciaConSaldo("200.00");
+        Turno t = releer(agendarLucia().getId());
+
+        t.registrarPago(MetodoPago.TRANSFERENCIA, new BigDecimal("400.00"), LocalDateTime.now(), TipoPago.SENA, LocalDateTime.now());
+
+        assertEquals(Estado.CONFIRMADO, t.getEstado());
+    }
+
+    @Test
+    void siElRestoNoCompletaLaSeniaNoSeAcepta() throws Exception {
+        luciaConSaldo("200.00");
+        Turno t = releer(agendarLucia().getId());
+
+        assertThrows(PagoException.class, () -> t.registrarPago(MetodoPago.TRANSFERENCIA,
+            new BigDecimal("300.00"), LocalDateTime.now(), TipoPago.SENA, LocalDateTime.now()));
+    }
+
+    @Test
+    void sinSaldoUnaSeniaParcialSigueSinAceptarse() throws Exception {
+        Turno t = agendarLucia();
+
+        assertThrows(PagoException.class, () -> t.registrarPago(MetodoPago.TRANSFERENCIA,
+            new BigDecimal("300.00"), LocalDateTime.now(), TipoPago.SENA, LocalDateTime.now()));
+    }
+
+    @Test
+    void alVencerConSeniaParcialLeDevuelveElSaldoYCancela() throws Exception {
+        Cliente lucia = luciaConSaldo("200.00");
+        Turno t = agendarLucia();
+        t.setFechaVencimientoSenia(LocalDateTime.now().minusHours(1));
+        turnoRepository.save(t);
+        sincronizar();
+
+        sistema.borrarTurnosSinConfirmarVencidos();
+
+        Turno vencido = releer(t.getId());
+        assertEquals(Estado.CANCELADO, vencido.getEstado());
+        assertEquals(DestinoSenia.SALDO_A_FAVOR, vencido.getDestinoSenia());
+        assertEquals(0, new BigDecimal("200.00").compareTo(saldoDe(lucia)));
+    }
+
+    @Test
+    void elSaldoAFavorSeTopeaConElPrecioEditado() throws Exception {
+        Cliente lucia = luciaConSaldo("1500.00");
+
+        Turno t = releer(sistema.crearTurno(EN_UNA_SEMANA, DIEZ, ana.getId(), manicura.getId(),
+                "Lucía Pérez", "lucia@kina.test", TELEFONO, null, new BigDecimal("1000.00")).getId());
+
+        assertEquals(0, new BigDecimal("1000.00").compareTo(t.totalPagado()));
+        assertEquals(0, new BigDecimal("500.00").compareTo(saldoDe(lucia)));
     }
 }

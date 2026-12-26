@@ -227,8 +227,16 @@ public class Turno {
         return totalPagado(TipoPago.SENA).add(totalPagado(TipoPago.SALDO));
     }
 
+    private boolean llegaAlMinimo(BigDecimal sena) {
+        return sena.multiply(BigDecimal.valueOf(2)).compareTo(precioFinal) >= 0;
+    }      
+
     public boolean empezo(LocalDateTime ahora) {
         return !LocalDateTime.of(fecha, hora).isAfter(ahora);
+    }
+
+    public boolean termino(LocalDateTime ahora) {
+        return !LocalDateTime.of(fecha, horaFin).isAfter(ahora);
     }
 
     public Pago registrarPago(MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago tipo,
@@ -253,10 +261,12 @@ public class Turno {
                 throw new PagoException("El plazo para pagar la seña de este turno venció.");
             }
             //la seña tiene que llegar al menos al 50% del precio final
-            BigDecimal sena = totalPagado(TipoPago.SENA).add(monto);
-            if(sena.multiply(BigDecimal.valueOf(2)).compareTo(precioFinal) < 0) {
-                throw new PagoException("La seña tiene que ser al menos el 50% del precio del turno.");
-            }
+            //la seña tiene que llegar al menos al 50% del precio final
+            //(salvo que se pague con saldo a favor: ahí puede quedar por debajo y el turno sigue sin confirmar)
+        BigDecimal sena = totalPagado(TipoPago.SENA).add(monto);
+        if(!llegaAlMinimo(sena) && metodoPago != MetodoPago.SALDO_A_FAVOR) {
+            throw new PagoException("La seña tiene que ser al menos el 50% del precio del turno.");
+        }
         } else {
             if(estado != Estado.CONFIRMADO) {
                 throw new PagoException("El saldo solo se registra en turnos confirmados. Primero hay que pagar la seña.");
@@ -264,7 +274,7 @@ public class Turno {
         }
         Pago pago = new Pago(metodoPago, monto, fechaPago, tipo);
         pagos.add(pago);
-        if(tipo == TipoPago.SENA) {
+       if(tipo == TipoPago.SENA && llegaAlMinimo(totalPagado(TipoPago.SENA))) {
             estado = Estado.CONFIRMADO;
         }
         pasarARealizadoSiCorresponde(ahora);
@@ -273,7 +283,7 @@ public class Turno {
 
     //Si el turno está confirmado, ya empezó y está pagado por completo, pasa a REALIZADO
     public boolean pasarARealizadoSiCorresponde(LocalDateTime ahora) {
-        if(estado == Estado.CONFIRMADO && empezo(ahora) && totalPagado().compareTo(precioFinal) >= 0) {
+        if(estado == Estado.CONFIRMADO && termino(ahora) && totalPagado().compareTo(precioFinal) >= 0) {
             estado = Estado.REALIZADO;
             return true;
         }
