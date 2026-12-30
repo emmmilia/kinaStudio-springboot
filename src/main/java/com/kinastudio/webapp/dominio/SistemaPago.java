@@ -26,13 +26,16 @@ public class SistemaPago {
 
     @Transactional
     public Pago registrarPago(Long idTurno, MetodoPago metodoPago, BigDecimal monto,
-                          LocalDateTime fechaPago, TipoPago tipo) throws PagoException {
+                        LocalDateTime fechaPago, TipoPago tipo) throws PagoException {
+        if(metodoPago == MetodoPago.SALDO_A_FAVOR) {
+            throw new PagoException("El saldo a favor se aplica automáticamente al agendar el turno, no se puede registrar a mano.");
+        }
         Turno turno = turnoRepository.findById(idTurno)
             .orElseThrow(() -> new PagoException("Turno no encontrado"));
         // las reglas de estado y de montos viven en Turno (el mismo criterio que usa SistemaAgenda)
         Pago pago = turno.registrarPago(metodoPago, monto, fechaPago, tipo, LocalDateTime.now());
         turnoRepository.save(turno);
-    return pago;
+        return pago;
     }
 
     public Pago modificarPago(Long id, MetodoPago metodoPago, BigDecimal monto, LocalDateTime fechaPago, TipoPago tipo) throws PagoException {

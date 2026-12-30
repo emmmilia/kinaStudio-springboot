@@ -136,8 +136,9 @@ public class SistemaAgenda {
         return turnoRepository.findByEsteticistaIdAndFechaBetweenOrderByFechaAscHoraAsc(idEsteticista, desde, hasta);
     }
 
+    @Transactional
     public Turno modificarTurno(long id, LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio,
-        Integer duracionMin) throws TurnoException {
+        Integer duracionMin, BigDecimal precioFinal) throws TurnoException {
         Turno turno = turnoRepository.findById(id).orElseThrow(() -> new TurnoException("Turno no encontrado"));
         if(turno.getEstado() != Estado.SIN_CONFIRMAR && turno.getEstado() != Estado.CONFIRMADO) {
             throw new TurnoException("Solo se pueden modificar turnos sin confirmar o confirmados.");
@@ -145,7 +146,10 @@ public class SistemaAgenda {
         if(fecha == null || hora == null) {
             throw new TurnoException("La fecha y la hora son obligatorias.");
         }
-        if(LocalDateTime.of(fecha, hora).isBefore(LocalDateTime.now())) {
+        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime inicio = LocalDateTime.of(fecha, hora);
+        boolean cambiaHorario = !fecha.equals(turno.getFecha()) || !hora.equals(turno.getHora());
+        if(cambiaHorario && inicio.isBefore(ahora)) {
             throw new TurnoException("No se puede mover un turno al pasado.");
         }
         Servicio servicio = servicioRepository.findById(idServicio).orElseThrow(() -> new TurnoException("Servicio no encontrado"));
@@ -165,14 +169,26 @@ public class SistemaAgenda {
         if(turno.getCliente() != null) {
             validarDisponibilidadCliente(turno.getCliente(), fecha, hora, horaFin, turno.getId());
         }
-        if (cambiaServicio) {
-            turno.setPrecioFinal(servicio.getPrecioBase());
+        BigDecimal precio = turno.getPrecioFinal();
+        if(precioFinal != null || cambiaServicio) {
+            precio = calcularPrecio(servicio, precioFinal);
         }
+        if(precio.compareTo(turno.totalPagado()) < 0) {
+            throw new TurnoException("El precio no puede ser menor a lo que ya se pagó.");
+        }
+
         turno.setFecha(fecha);
         turno.setHora(hora);
         turno.setEsteticista(esteticista);
         turno.setServicio(servicio);
         turno.setHoraFin(horaFin);
+        turno.setPrecioFinal(precio);
+        if(cambiaHorario && turno.getEstado() == Estado.SIN_CONFIRMAR) {
+            LocalDateTime vencePorPlazo = ahora.plusHours(PLAZO_VENCIMIENTO_HORAS);
+            turno.setFechaVencimientoSenia(vencePorPlazo.isBefore(inicio) ? vencePorPlazo : inicio);
+        }
+        turno.confirmarSiCorresponde();
+        turno.pasarARealizadoSiCorresponde(ahora);
         return turnoRepository.save(turno);
     }
 

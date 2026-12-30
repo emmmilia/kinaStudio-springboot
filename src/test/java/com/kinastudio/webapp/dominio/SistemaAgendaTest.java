@@ -477,7 +477,7 @@ class SistemaAgendaTest {
         Turno conBea = agendarLuciaConBea(LocalTime.of(14, 0));
 
         TurnoException ex = assertThrows(TurnoException.class, () -> sistema.modificarTurno(conBea.getId(),
-                EN_UNA_SEMANA, LocalTime.of(10, 30), bea.getId(), conBea.getServicio().getId(), null));
+                EN_UNA_SEMANA, LocalTime.of(10, 30), bea.getId(), conBea.getServicio().getId(), null, null));
         assertEquals("La clienta ya tiene un turno en ese horario.", ex.getMessage());
     }
 
@@ -489,7 +489,7 @@ class SistemaAgendaTest {
                 LocalTime.of(11, 0)));
 
         Turno modificado = sistema.modificarTurno(sinClienta.getId(), EN_UNA_SEMANA, LocalTime.of(15, 0),
-                ana.getId(), manicura.getId(), null);
+                ana.getId(), manicura.getId(), null, null);
 
         assertEquals(LocalTime.of(15, 0), modificado.getHora());
     }
@@ -579,7 +579,7 @@ class SistemaAgendaTest {
         Turno t = agendarLucia();
         LocalDate nuevaFecha = EN_UNA_SEMANA.plusDays(1);
 
-        sistema.modificarTurno(t.getId(), nuevaFecha, LocalTime.of(15, 0), ana.getId(), manicura.getId(), null);
+        sistema.modificarTurno(t.getId(), nuevaFecha, LocalTime.of(15, 0), ana.getId(), manicura.getId(), null, null);
         Turno modificado = releer(t.getId());
 
         assertEquals(nuevaFecha, modificado.getFecha());
@@ -593,7 +593,7 @@ class SistemaAgendaTest {
         Servicio kapping = crearServicio("Kapping", List.of(ana), 90, precioKapping);
         Turno t = agendarLucia();
 
-        Turno modificado = sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, DIEZ, ana.getId(), kapping.getId(), null);
+        Turno modificado = sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, DIEZ, ana.getId(), kapping.getId(), null, null);
 
         assertEquals(0, precioKapping.compareTo(modificado.getPrecioFinal()));
         assertEquals(LocalTime.of(11, 30), modificado.getHoraFin());
@@ -606,7 +606,7 @@ class SistemaAgendaTest {
         t.setPrecioFinal(precioAjustado);
         turnoRepository.save(t);
 
-        Turno modificado = sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, LocalTime.of(12, 0), ana.getId(), manicura.getId(), null);
+        Turno modificado = sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, LocalTime.of(12, 0), ana.getId(), manicura.getId(), null, null);
 
         assertEquals(0, precioAjustado.compareTo(modificado.getPrecioFinal()));
     }
@@ -618,13 +618,13 @@ class SistemaAgendaTest {
         turnoRepository.save(t);
 
         assertThrows(TurnoException.class,
-                () -> sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, DIEZ, ana.getId(), manicura.getId(), null));
+                () -> sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, DIEZ, ana.getId(), manicura.getId(), null, null));
     }
 
     @Test
     void noModificaUnTurnoInexistente() {
         assertThrows(TurnoException.class,
-                () -> sistema.modificarTurno(ID_INEXISTENTE, EN_UNA_SEMANA, DIEZ, ana.getId(), manicura.getId(), null));
+                () -> sistema.modificarTurno(ID_INEXISTENTE, EN_UNA_SEMANA, DIEZ, ana.getId(), manicura.getId(), null, null));
     }
 
     @Test
@@ -632,7 +632,7 @@ class SistemaAgendaTest {
         Turno t = agendarLucia();
 
         assertThrows(TurnoException.class,
-                () -> sistema.modificarTurno(t.getId(), null, DIEZ, ana.getId(), manicura.getId(), null));
+                () -> sistema.modificarTurno(t.getId(), null, DIEZ, ana.getId(), manicura.getId(), null, null));
     }
 
     @Test
@@ -640,7 +640,7 @@ class SistemaAgendaTest {
         Turno t = agendarLucia();
 
         assertThrows(TurnoException.class, () -> sistema.modificarTurno(t.getId(),
-                LocalDate.now().minusDays(1), DIEZ, ana.getId(), manicura.getId(), null));
+                LocalDate.now().minusDays(1), DIEZ, ana.getId(), manicura.getId(), null, null));
     }
 
     @Test
@@ -648,7 +648,7 @@ class SistemaAgendaTest {
         Turno t = agendarLucia();
 
         assertThrows(TurnoException.class,
-                () -> sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, DIEZ, ana.getId(), ID_INEXISTENTE, null));
+                () -> sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, DIEZ, ana.getId(), ID_INEXISTENTE, null, null));
     }
 
     @Test
@@ -656,7 +656,7 @@ class SistemaAgendaTest {
         Turno t = agendarLucia();
 
         assertThrows(TurnoException.class,
-                () -> sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, DIEZ, ID_INEXISTENTE, manicura.getId(), null));
+                () -> sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, DIEZ, ID_INEXISTENTE, manicura.getId(), null, null));
     }
 
     @Test
@@ -664,7 +664,7 @@ class SistemaAgendaTest {
         Turno t = agendarLucia();
 
         assertThrows(TurnoException.class,
-                () -> sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, DIEZ, bea.getId(), manicura.getId(), null));
+                () -> sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, DIEZ, bea.getId(), manicura.getId(), null, null));
     }
 
     @Test
@@ -673,7 +673,7 @@ class SistemaAgendaTest {
 
         // 10:30 se solapa con el propio turno (10:00-11:00), que no cuenta como ocupado
         Turno modificado = sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, LocalTime.of(10, 30),
-                ana.getId(), manicura.getId(), null);
+                ana.getId(), manicura.getId(), null, null);
 
         assertEquals(LocalTime.of(10, 30), modificado.getHora());
     }
@@ -684,7 +684,7 @@ class SistemaAgendaTest {
                 "Lucía Pérez", "lucia@kina.test", TELEFONO, 90, null);
 
         Turno modificado = sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, LocalTime.of(14, 0),
-                ana.getId(), manicura.getId(), null);
+                ana.getId(), manicura.getId(), null, null);
 
         assertEquals(LocalTime.of(15, 30), modificado.getHoraFin());
     }
@@ -693,7 +693,7 @@ class SistemaAgendaTest {
     void conDuracionNuevaLaCambia() throws Exception {
         Turno t = agendarLucia();
 
-        Turno modificado = sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, DIEZ, ana.getId(), manicura.getId(), 45);
+        Turno modificado = sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, DIEZ, ana.getId(), manicura.getId(), 45, null);
 
         assertEquals(LocalTime.of(10, 45), modificado.getHoraFin());
     }
@@ -705,7 +705,7 @@ class SistemaAgendaTest {
                 "Sofía Gómez", "sofia@kina.test", "099654321", null, null);
 
         TurnoException ex = assertThrows(TurnoException.class, () -> sistema.modificarTurno(otro.getId(),
-                EN_UNA_SEMANA, LocalTime.of(10, 30), ana.getId(), manicura.getId(), null));
+                EN_UNA_SEMANA, LocalTime.of(10, 30), ana.getId(), manicura.getId(), null, null));
         assertEquals("La esteticista ya tiene un turno en ese horario.", ex.getMessage());
     }
 
@@ -714,7 +714,7 @@ class SistemaAgendaTest {
         Turno t = agendarLucia();
 
         assertThrows(TurnoException.class, () -> sistema.modificarTurno(t.getId(), EN_UNA_SEMANA,
-                LocalTime.of(22, 30), ana.getId(), manicura.getId(), null));
+                LocalTime.of(22, 30), ana.getId(), manicura.getId(), null, null));
     }
 
     @Test
@@ -722,7 +722,7 @@ class SistemaAgendaTest {
         Turno t = agendarLucia();
 
         assertThrows(TurnoException.class,
-                () -> sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, DIEZ, null, manicura.getId(), null));
+                () -> sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, DIEZ, null, manicura.getId(), null, null));
     }
 
     // ---------- Cancelar (RF.16, RF.33, RF.52) ----------
@@ -940,7 +940,7 @@ class SistemaAgendaTest {
 
         assertEquals(1, fachada.listarTurnos(EN_UNA_SEMANA, EN_UNA_SEMANA, null, admin.getNombreUsuario()).size());
 
-        Turno modificado = fachada.modificarTurno(t.getId(), EN_UNA_SEMANA, LocalTime.of(12, 0), ana.getId(), manicura.getId(), null);
+        Turno modificado = fachada.modificarTurno(t.getId(), EN_UNA_SEMANA, LocalTime.of(12, 0), ana.getId(), manicura.getId(), null, null);
         assertEquals(LocalTime.of(12, 0), modificado.getHora());
 
         Turno cancelado = fachada.cancelarTurno(t.getId(), false);
@@ -1164,7 +1164,7 @@ class SistemaAgendaTest {
         sincronizar();
 
         TurnoException ex = assertThrows(TurnoException.class, () -> sistema.modificarTurno(t.getId(),
-                EN_UNA_SEMANA, LocalTime.of(15, 0), ana.getId(), manicura.getId(), null));
+                EN_UNA_SEMANA, LocalTime.of(15, 0), ana.getId(), manicura.getId(), null, null));
         assertEquals("La esteticista tiene ese horario bloqueado.", ex.getMessage());
     }
 
@@ -1175,7 +1175,7 @@ class SistemaAgendaTest {
         sincronizar();
 
         Turno modificado = sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, LocalTime.of(11, 0),
-                ana.getId(), manicura.getId(), null);
+                ana.getId(), manicura.getId(), null, null);
 
         assertEquals(LocalTime.of(11, 0), modificado.getHora());
     }
