@@ -53,8 +53,8 @@ public class PresentadorAgenda {
     @PutMapping("/turnos/{id}")
     public Commands modificarTurno(@PathVariable long id, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime hora,
         @RequestParam Long idEsteticista, @RequestParam long idServicio,
-        @RequestParam(required = false) Integer duracionMin) throws TurnoException {
-        Turno turno = fachada.modificarTurno(id, fecha, hora, idEsteticista, idServicio, duracionMin);
+        @RequestParam(required = false) Integer duracionMin, @RequestParam(required = false) BigDecimal precioFinal) throws TurnoException {
+        Turno turno = fachada.modificarTurno(id, fecha, hora, idEsteticista, idServicio, duracionMin, precioFinal);
         return Commands.create(new Command("modificarTurno", new TurnoDto(turno)));
     }
 

@@ -290,6 +290,13 @@ public class Turno {
         return false;
     }
 
+    //Si cambia el precio, una seña parcial (por ejemplo, de saldo a favor) puede pasar a cubrir el 50%
+    public void confirmarSiCorresponde() {
+        if(estado == Estado.SIN_CONFIRMAR && llegaAlMinimo(totalPagado(TipoPago.SENA))) {
+            estado = Estado.CONFIRMADO;
+        }
+    }
+
     private static String descripcion(Estado estado) {
         return switch (estado) {
             case CANCELADO -> "cancelado";
