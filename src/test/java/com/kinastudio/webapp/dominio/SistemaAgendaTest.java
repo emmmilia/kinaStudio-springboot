@@ -1708,4 +1708,23 @@ class SistemaAgendaTest {
         assertEquals(0, new BigDecimal("1000.00").compareTo(t.totalPagado()));
         assertEquals(0, new BigDecimal("500.00").compareTo(saldoDe(lucia)));
     }
+
+    @Test
+    void noAceptaUnPrecioMenorALoPagado() throws Exception {
+        Turno t = agendarLucia();
+        pagar(t, MITAD, TipoPago.SENA);
+
+        assertThrows(TurnoException.class, () -> sistema.modificarTurno(t.getId(), EN_UNA_SEMANA, DIEZ,
+                ana.getId(), manicura.getId(), null, new BigDecimal("500.00")));
+    }
+
+    @Test
+    void cancelaLosSinPagosQueYaEmpezaron() throws Exception {
+        Turno t = hacerQueYaEmpezo(agendarLucia());
+        sincronizar();
+
+        sistema.borrarTurnosSinConfirmarVencidos();
+
+        assertEquals(Estado.CANCELADO, releer(t.getId()).getEstado());
+    }
 }

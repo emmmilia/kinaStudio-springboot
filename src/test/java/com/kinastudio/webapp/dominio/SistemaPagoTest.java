@@ -122,4 +122,12 @@ class SistemaPagoTest {
         assertThrows(PagoException.class, () -> sistemaPago.modificarPago(999999L, MetodoPago.EFECTIVO,
                 SENIA, LocalDateTime.now(), TipoPago.SENA));
     }
+
+    @Test
+    void noSePuedeRegistrarSaldoAFavorAMano() throws Exception {
+        Turno turno = agendarTurno();
+
+        assertThrows(PagoException.class, () -> fachada.registrarPago(MetodoPago.SALDO_A_FAVOR, SENIA,
+                LocalDateTime.now(), TipoPago.SENA, turno.getId()));
+    }
 }
