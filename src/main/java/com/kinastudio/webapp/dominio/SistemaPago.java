@@ -17,11 +17,13 @@ public class SistemaPago {
     private final PagoRepository pagoRepository;
     private final ClienteRepository clienteRepository;
     private final TurnoRepository turnoRepository;
+    private final ServicioEmail servicioEmail;
 
-    public SistemaPago(PagoRepository pagoRepository, ClienteRepository clienteRepository, TurnoRepository turnoRepository) {
+    public SistemaPago(PagoRepository pagoRepository, ClienteRepository clienteRepository, TurnoRepository turnoRepository, ServicioEmail servicioEmail) {
         this.pagoRepository = pagoRepository;
         this.clienteRepository = clienteRepository;
         this.turnoRepository = turnoRepository;
+        this.servicioEmail = servicioEmail;
     }
 
     @Transactional
@@ -35,6 +37,9 @@ public class SistemaPago {
         // las reglas de estado y de montos viven en Turno (el mismo criterio que usa SistemaAgenda)
         Pago pago = turno.registrarPago(metodoPago, monto, fechaPago, tipo, LocalDateTime.now());
         turnoRepository.save(turno);
+        if(tipo == TipoPago.SENA && turno.getEstado() != Estado.SIN_CONFIRMAR) {
+            servicioEmail.enviarConfirmacion(turno);
+        }
         return pago;
     }
 
