@@ -23,7 +23,7 @@ import jakarta.persistence.PersistenceContext;
 
 // Pruebas del registro de pagos de un turno, a través de la Fachada.
 // Corren contra la base H2 en memoria; @Transactional deshace lo que guarda cada test.
-@SpringBootTest(properties = { "KINA_ADMIN_EMAIL=", "KINA_ADMIN_PASSWORD=" })
+@SpringBootTest(properties = { "KINA_ADMIN_EMAIL=", "KINA_ADMIN_PASSWORD=", "KINA_MAIL_USER=" })
 @Transactional
 class SistemaPagoTest {
 

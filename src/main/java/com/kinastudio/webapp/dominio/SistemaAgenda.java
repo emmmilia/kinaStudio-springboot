@@ -7,7 +7,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
-import java.math.RoundingMode;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -43,10 +42,11 @@ public class SistemaAgenda {
     private final ServicioRepository servicioRepository;
     private final ClienteRepository clienteRepository;
     private final BloqueoHorarioRepository bloqueoHorarioRepository;
+    private final ServicioEmail servicioEmail;
 
     public SistemaAgenda(TurnoRepository turnoRepository, PagoRepository pagoRepository,
                         UsuarioRepository usuarioRepository, ServicioRepository servicioRepository,
-                        ClienteRepository clienteRepository, BloqueoHorarioRepository bloqueoHorarioRepository, SistemaStudio sistemaStudio) {
+                        ClienteRepository clienteRepository, BloqueoHorarioRepository bloqueoHorarioRepository, SistemaStudio sistemaStudio, ServicioEmail servicioEmail) {
         this.turnoRepository = turnoRepository;
         this.pagoRepository = pagoRepository;
         this.usuarioRepository = usuarioRepository;
@@ -54,6 +54,7 @@ public class SistemaAgenda {
         this.clienteRepository = clienteRepository;
         this.bloqueoHorarioRepository = bloqueoHorarioRepository;
         this.sistemaStudio = sistemaStudio;
+        this.servicioEmail = servicioEmail;
     }
 
     @Transactional
@@ -92,7 +93,11 @@ public class SistemaAgenda {
             cliente.getNombreCompleto(), cliente.getEmail(), cliente.getTelefono(), fechaVencimientoSenia, horaFin);
         aplicarSaldoAFavor(nuevo, cliente);
         cliente.getTurnos().add(nuevo);
-        return turnoRepository.save(nuevo);
+        Turno guardado = turnoRepository.save(nuevo);
+        if(guardado.getEstado() == Estado.CONFIRMADO) {
+            servicioEmail.enviarConfirmacion(guardado);
+        }
+        return guardado;
     }
 
     private LocalTime calcularHoraFin(Servicio servicio, LocalTime hora, Integer duracionMin) throws TurnoException {
@@ -140,6 +145,7 @@ public class SistemaAgenda {
     public Turno modificarTurno(long id, LocalDate fecha, LocalTime hora, Long idEsteticista, long idServicio,
         Integer duracionMin, BigDecimal precioFinal) throws TurnoException {
         Turno turno = turnoRepository.findById(id).orElseThrow(() -> new TurnoException("Turno no encontrado"));
+        Estado estadoAnterior = turno.getEstado();
         if(turno.getEstado() != Estado.SIN_CONFIRMAR && turno.getEstado() != Estado.CONFIRMADO) {
             throw new TurnoException("Solo se pueden modificar turnos sin confirmar o confirmados.");
         }
@@ -189,7 +195,11 @@ public class SistemaAgenda {
         }
         turno.confirmarSiCorresponde();
         turno.pasarARealizadoSiCorresponde(ahora);
-        return turnoRepository.save(turno);
+        Turno guardado = turnoRepository.save(turno);
+        if(estadoAnterior == Estado.SIN_CONFIRMAR && guardado.getEstado() == Estado.CONFIRMADO) {
+            servicioEmail.enviarConfirmacion(guardado);
+        }
+        return guardado;
     }
 
     @Transactional

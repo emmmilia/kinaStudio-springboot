@@ -31,7 +31,7 @@ import jakarta.persistence.PersistenceContext;
 // y el borrado automático de turnos sin confirmar con la seña vencida.
 // Al agendar, la clienta se busca por teléfono y, si no existe, se crea en el momento.
 // Corren contra la base H2 en memoria; @Transactional deshace lo que guarda cada test.
-@SpringBootTest(properties = { "KINA_ADMIN_EMAIL=", "KINA_ADMIN_PASSWORD=" })
+@SpringBootTest(properties = { "KINA_ADMIN_EMAIL=", "KINA_ADMIN_PASSWORD=", "KINA_MAIL_USER=" })
 @Transactional
 class SistemaAgendaTest {
 
@@ -170,6 +170,12 @@ class SistemaAgendaTest {
     private BigDecimal saldoDe(Cliente cliente) {
         sincronizar();
         return clienteRepository.findById(cliente.getId()).orElseThrow().getSaldoAFavor();
+    }
+
+    // Si "inicio + duración" pasa la medianoche, corta a las 23:59 para que no parezca un turno ya terminado
+    private LocalTime finSinPasarMedianoche(LocalTime inicio) {
+        LocalTime fin = inicio.plusMinutes(TIEMPO);
+        return fin.isBefore(inicio) ? LocalTime.of(23, 59) : fin;
     }
 
     // ---------- Crear (RF.14) ----------
@@ -728,12 +734,12 @@ class SistemaAgendaTest {
     // ---------- Cancelar (RF.16, RF.33, RF.52) ----------
 
     private Turno turnoSinPagarParaDentroDeTresHoras() {
-    LocalDateTime enTresHoras = LocalDateTime.now().plusHours(3).withNano(0);
-    Cliente lucia = clienteRepository.save(new Cliente("Lucía Pérez", "lucia@kina.test", TELEFONO_NORMALIZADO, null));
-    return turnoRepository.save(new Turno(enTresHoras.toLocalDate(), enTresHoras.toLocalTime(), ana, manicura,
-            PRECIO, lucia, lucia.getNombreCompleto(), lucia.getEmail(), lucia.getTelefono(),
-            LocalDateTime.now().plusHours(48), enTresHoras.toLocalTime().plusMinutes(TIEMPO)));
-}
+        LocalDateTime enTresHoras = LocalDateTime.now().plusHours(3).withNano(0);
+        Cliente lucia = clienteRepository.save(new Cliente("Lucía Pérez", "lucia@kina.test", TELEFONO_NORMALIZADO, null));
+        return turnoRepository.save(new Turno(enTresHoras.toLocalDate(), enTresHoras.toLocalTime(), ana, manicura,
+                PRECIO, lucia, lucia.getNombreCompleto(), lucia.getEmail(), lucia.getTelefono(),
+                LocalDateTime.now().plusHours(48), finSinPasarMedianoche(enTresHoras.toLocalTime())));
+    }
 
     // Un turno confirmado con seña paga, dentro de 3 horas (menos de 24 h de anticipación)
     private Turno agendarConSeniaParaDentroDeTresHoras() throws Exception {
@@ -743,7 +749,7 @@ class SistemaAgendaTest {
         Cliente lucia = clienteRepository.save(new Cliente("Lucía Pérez", "lucia@kina.test", TELEFONO_NORMALIZADO, null));
         Turno t = turnoRepository.save(new Turno(enTresHoras.toLocalDate(), enTresHoras.toLocalTime(), ana, manicura,
                 PRECIO, lucia, lucia.getNombreCompleto(), lucia.getEmail(), lucia.getTelefono(),
-                LocalDateTime.now().plusHours(48), enTresHoras.toLocalTime().plusMinutes(TIEMPO)));
+                LocalDateTime.now().plusHours(48), finSinPasarMedianoche(enTresHoras.toLocalTime())));
         pagarSenia(t);
         sincronizar();
         return t;
